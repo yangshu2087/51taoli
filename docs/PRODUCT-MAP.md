@@ -1,31 +1,38 @@
-# 产品页面地图
+# 功能入口地图
 
-[**从机会总览开始 →**](https://51taoli.com/opportunities)
+[打开官网](https://51taoli.com) · [界面图鉴](INTERFACE.md)
 
-![51taoli 当前页面地图](../assets/product-map.svg)
+## 从目的找页面
 
-| 页面 | 地址 | 主要用途 |
-| --- | --- | --- |
-| 机会总览 | `/opportunities` | 按资产、类别和七类路线发现当前研究对象 |
-| 交易看板 | `/trade` | 按路线和交易所筛选，横向比较报价、开差、清差、资金费和辅助字段 |
-| 资金费 | `/opportunities?tab=funding` | 查看费率、结算周期与资金费相关信息 |
-| 公告 | `/announcements` | 查看交易所官方公告和市场事件 |
-| 充提 | `/deposit-withdraw` | 核对资产与网络的充值、提现状态 |
-| 借贷 | `/lending` | 核对借入 / 出借利率、额度与期限 |
-| 指数 | `/indices` | 查看套利时点、指数证据和双币种相对关系 |
-| 监控 | `/monitor` | 管理七类提醒、未读信息和监控状态 |
-| 策略 | `/playbook` | 浏览 S01–S50 策略目录、规则、状态和真实样本 |
-| 订阅 | `/subscription` | 查看当前版本、页面权限和额度 |
-| 推广 | `/promote` | 查看推广入口与相关状态 |
-| 账户 | `/account` | 管理账户和飞书通知地址 |
-| 登录 | `/login` | 通过 Google 登录 51taoli |
+| 功能 | 官网入口 | 适合做什么 | 文档 |
+| --- | --- | --- | --- |
+| 首页 | [/opportunities](https://51taoli.com/opportunities) | 按资产发现路线、回看历史榜单 | [产品介绍](PRODUCT.md) |
+| 行情 | [/markets](https://51taoli.com/markets) | 精细筛选两腿、开差/清差与信号 | [行情](MARKETS.md) |
+| 资金费 | [/funding](https://51taoli.com/funding) | 原始周期、下期净收与累计值 | [资金费](FUNDING.md) |
+| 双币 | [/dual](https://51taoli.com/dual) | 同所/跨所自由组合与比值历史 | [双币](DUAL.md) |
+| 趋势 / 回测 | 行情行内入口 | 保留具体路线，查看曲线与计算 | [历史与回测](HISTORY-AND-BACKTEST.md) |
+| 公告 | [/information?tab=announcements](https://51taoli.com/information?tab=announcements) | 正式消息与来源 | [资讯](INFORMATION.md) |
+| 充提 | [/information?tab=deposit-withdraw](https://51taoli.com/information?tab=deposit-withdraw) | 币种及网络状态 | [资讯](INFORMATION.md) |
+| 借贷 | [/information?tab=lending](https://51taoli.com/information?tab=lending) | 借入成本、出借信息和公开额度 | [资讯](INFORMATION.md) |
+| 监控 | [/monitor](https://51taoli.com/monitor) | 条件提醒和通知记录 | [监控](MONITORING.md) |
+| 订阅 | [/subscription](https://51taoli.com/subscription) | Free / Starter / Pro | [订阅](SUBSCRIPTION.md) |
+| 账户 | [/account](https://51taoli.com/account) | 会员、兑换和通知设置 | [账户 FAQ](FAQ.md#account) |
+| 推广 | [/promote](https://51taoli.com/promote) | 邀请、积分和订阅码 | [邀请与权益](SUBSCRIPTION.md) |
+| 社区 | [/community](https://51taoli.com/community) | 官方群、公告与图文指南 | [Telegram](TELEGRAM.md) |
+| 下载 | [/download](https://51taoli.com/download) | 个人交易端安装教程 | [交易端](TRADER.md) |
+| 个人交易端入口 | [/trading](https://51taoli.com/trading) | 填写自己节点的 HTTPS 地址 | [交易端](TRADER.md) |
 
-页面是否可访问、可用额度和订阅价格以当前账户与官网显示为准。
+## 页面之间怎么走？
 
-## 常用跳转
+```mermaid
+flowchart LR
+    A[首页发现资产] --> B[行情选路线]
+    B --> C[资产详情与趋势]
+    C --> D[回测与成本]
+    B --> E[资金费与资讯]
+    D --> F[监控]
+    E --> F
+    D --> G[自己的交易节点]
+```
 
-- 看到路线后，先去 **交易看板**核对两条腿和辅助字段；
-- 涉及衍生品时，去 **资金费**核对费率与周期；
-- 涉及现货做空或资产周转时，去 **借贷**和**充提**核对条件；
-- 想把条件持续盯住，进入 **监控**；
-- 想按一套规则观察市场，进入 **策略**。
+旧「交易看板」现在使用行情入口；旧指数相关入口已调整至双币或行情。旧策略目录不再作为当前可订阅功能。

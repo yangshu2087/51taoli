@@ -1,0 +1,39 @@
+# 中英术语表
+
+[按关键词找答案](SEARCH.md) · [公式与路线](CONCEPTS.md)
+
+| 中文 | English / 缩写 | 一句话理解 |
+| --- | --- | --- |
+| 51套利 | 51taoli / 51TaoLi | 本项目的中文常用称呼 |
+| 套利路线 | Arbitrage route | 指定产品、交易所和多空方向的两条腿 |
+| 跨交易所 | Cross-exchange | 两条腿来自不同交易所 |
+| 做多腿 | Long leg | 路线中的第一条腿 |
+| 做空腿 | Short leg | 路线中的第二条腿 |
+| 加密现货 | Spot / S | 加密货币现货产品 |
+| 合约 | Futures / Perpetuals / F | 期货或永续等衍生品 |
+| TradFi/RWA 腿 | TradFi/RWA / T | 传统市场或 RWA 现货类腿 |
+| 买一 / 卖一 | Bid / Ask | 当前最优买价与卖价 |
+| 最优买卖报价 | BBO | Best Bid and Offer |
+| 开差 | Opening spread | 多腿 ask 与空腿 bid 的对称百分比差 |
+| 清差 | Closing cost spread | 多腿 bid 与空腿 ask 的对称百分比差，保留正负号 |
+| 期现基差 | Spot-futures basis | 现货与合约的价格关系 |
+| 资金费率 | Funding rate | 永续多空之间按规则结算的费率 |
+| 原始周期 | Native funding interval | 交易所本来的结算间隔 |
+| 净资金费 | Net funding | 按腿的方向与结算口径合并的资金费 |
+| 简单年化 | Simple annualized estimate | 当前费率按周期外推，不是复利 APY |
+| 持仓量 | Open interest / OI | 尚未平仓合约的规模指标 |
+| 标记价 | Mark price | 交易所用于相关风险计算的参考价格 |
+| 指数价 | Index price | 交易所公布的指数参考值 |
+| 指数偏离 | Mark-index deviation | 标记价相对指数价的百分比偏离 |
+| 双币 | Dual-asset comparison | 两种资产的相对价格研究；不是“双币理财”产品 |
+| 开比 / 清比 | Opening / Closing ratio | 双币 A/B 按进入/退出报价得到的比值 |
+| 回测 | Backtest | 用历史与指定条件计算，不是实盘账单 |
+| 滑点 | Slippage | 实际成交价相对参考价的差异 |
+| 盘口深度 | Order-book depth | 不同价格档位可见的挂单数量 |
+| 监控 | Monitor / Alert | 按条件观察并提醒，不自动交易 |
+| 充提 | Deposit / Withdrawal status | 交易所币种与网络的充值、提现状态 |
+| 借贷 | Lending / Borrowing | 借入成本或出借信息 |
+| 个人交易端 | Self-hosted trading terminal | 运行在自己服务器上的独立节点 |
+| 暂无 | Unavailable / Missing | 缺少当前可用事实，不代表零 |
+
+详细计算以[核心概念](CONCEPTS.md)、[资金费](FUNDING.md)和[双币](DUAL.md)为准。

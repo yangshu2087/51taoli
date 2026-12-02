@@ -1,47 +1,65 @@
-# 界面导览
+# 界面图鉴：看图找到功能
 
-[**打开官网查看当前页面 →**](https://51taoli.com/opportunities)
+[打开官网](https://51taoli.com) · [功能入口地图](PRODUCT-MAP.md)
 
-下面的截图只解释页面结构，实时资产、数值和状态以官网为准。
+截图采于 **2026-12-02**。点击图片可放大；以下是实际页面，不是设计稿。动态数值用于说明位置，当前行情请回官网查看。
 
-## 1. 机会总览：先选资产和路线
+## 1. 首页：先找资产与路线
 
-![机会总览：左侧筛选资产，右侧查看同一资产的多条路线](../assets/interface/opportunities-overview.png)
+![首页资产概览与历史榜单](../assets/screenshots/opportunities.jpg)
 
-- 用「全部 / 加密货币 / TradFi」切换市场类别；
-- 用 `FF / SF / FS / SS / TF / FT / TT` 选择路线；
-- 左侧先看资产摘要，右侧再看同一资产下的具体方向；
-- 每条路线从左往右读：做多腿 → 做空腿 → 开差。
+**左侧**找资产与路线类型，**右侧**看历史榜单和资产卡片，**行内入口**继续看详情、回测或监控。[从这里上手](USE-51TAOLI.md)
 
-## 2. 交易看板：把路线与证据放在一行
+## 2. 行情：把两条腿放在一起
 
-![交易看板：筛选路线后比较报价、价差和辅助字段](../assets/interface/trade-board.png)
+![行情筛选与两腿表](../assets/screenshots/markets.jpg)
 
-这里适合做横向比较：
+**顶部**筛选资产和交易所，**上/下两行**分别做多/做空，**右侧**进入趋势与回测。表格可横向滚动。[字段说明](MARKETS.md)
 
-- 交易对、市场类别和路线；
-- 做多所与做空所；
-- 两条腿的方向性报价；
-- 开差、清差与净资金费；
-- 指数偏离、未平仓合约价值、风险金和成交额等辅助字段。
+## 3. 资金费：方向、周期、下次结算
 
-「暂无」表示当前没有可靠数据，不是 0。
+![资金费组合与结算信息](../assets/screenshots/funding.jpg)
 
-## 3. 策略目录：先看状态，再看规则
+分别看预计下期净收、哪条腿结算、原始周期和历史累计，避免把估算当到账。[资金费指南](FUNDING.md)
 
-![策略目录：已开放、验证中和开发中的策略分开显示](../assets/interface/strategy-catalog.png)
+## 4. 双币：从 A/B 到历史曲线
 
-- 左侧按编号、类型和状态找策略；
-- 右侧查看规则、阈值、真实样本和当前机会；
-- 「已开放」表示可以订阅；
-- 「验证中」表示仍在积累真实样本；
-- 「开发中」表示规则尚未开放。
+![BTC ETH 开比清比与历史](../assets/screenshots/dual.jpg)
 
-策略页面没有样本时会明确显示「暂无」或「真实历史样本不足」。
+先选产品，再看开比、清比和历史；两个不同资产的比值不是收益率。[双币指南](DUAL.md)
 
-## 4. 接下来去哪里
+## 5. 回测：结果拆开读
 
-- 不熟悉路线代码：[核心概念](CONCEPTS.md)
-- 想按步骤判断一条路线：[使用路径](USE-51TAOLI.md)
-- 想设置提醒：[监控与策略](MONITORING-AND-STRATEGIES.md)
-- 页面或数据有问题：[提交反馈](https://github.com/yangshu2087/51taoli/issues/new/choose)
+![自动优选与历史计算结果](../assets/screenshots/backtest.jpg)
+
+左侧分开显示差价和资金费，右侧看曲线与入退场位置；“未扣成本”不是净利润。[历史与回测](HISTORY-AND-BACKTEST.md)
+
+## 6. 监控：对象条件与提醒方式
+
+<img src="../assets/screenshots/monitor-create.jpg" alt="监控创建表单，两步选择对象条件和提醒方式" width="800">
+
+从具体路线进入可以自动带入对象，再补充条件和提醒方式。[监控指南](MONITORING.md)
+
+## 7. 资讯：公告与市场事件
+
+![交易所正式公告列表](../assets/screenshots/information.jpg)
+
+按交易所、币种、类型找到事件，继续看详情与时间。[资讯指南](INFORMATION.md)
+
+## 8. 借贷：原始利率与公开额度
+
+![借贷产品、原始利率与年化参考](../assets/screenshots/lending.jpg)
+
+借入成本和出借收益分开；小时、日、年利率也分开。公开额度不是个人额度。[借贷说明](INFORMATION.md)
+
+## 9. 订阅：版本与额度
+
+![Free Starter Pro 订阅方案](../assets/screenshots/subscription.png)
+
+先按研究和监控需求选择方案，再核对当前账单与权益。[订阅帮助](SUBSCRIPTION.md)
+
+## 10. 交易端：从路线到自己的节点
+
+![官网交易端接入与安装常见问题](../assets/screenshots/trader-guide.jpg)
+
+行情端保存自己的 HTTPS 节点地址；带入后核对并保存暂停卡片，不直接下单。[交易端指南](TRADER.md)

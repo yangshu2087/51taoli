@@ -1,17 +1,32 @@
-# 51taoli 使用资料
+# 51taoli 使用指南
 
-第一次使用，先打开 [**机会总览**](https://51taoli.com/opportunities) 找一条熟悉的路线；不确定术语时，从 [核心概念](CONCEPTS.md) 开始。
+[官网](https://51taoli.com) · [GitHub 首页](../README.md) · [关键词搜索](SEARCH.md) · [English](../README.en.md)
 
-| 文档 | 适合解决的问题 |
+## 第一次来
+
+1. [51taoli 是什么](PRODUCT.md)
+2. [五分钟上手](USE-51TAOLI.md)
+3. [看图认识界面](INTERFACE.md)
+4. [常见问题](FAQ.md)
+
+## 按功能深入
+
+| 看什么 | 直接阅读 |
 | --- | --- |
-| [产品介绍](PRODUCT.md) | 51taoli 做什么、当前有哪些模块、边界在哪里 |
-| [核心概念](CONCEPTS.md) | 七类路线、开差、清差和三层结果 |
-| [使用路径](USE-51TAOLI.md) | 第一次怎样读一条路线 |
-| [界面导览](INTERFACE.md) | 机会总览、交易看板和策略目录怎么读 |
-| [产品页面地图](PRODUCT-MAP.md) | 官网不同入口分别解决什么问题 |
-| [数据说明](DATA-PRINCIPLES.md) | 来源、时间、产品身份、覆盖范围和「暂无」 |
-| [监控与策略](MONITORING-AND-STRATEGIES.md) | 七类监控、S01–S50 与通知方式 |
-| [常见问题](FAQ.md) | 登录、权限、机器人、订阅和问题反馈 |
-| [安全说明](../SECURITY.md) | 哪些敏感信息不能发送或公开提交 |
+| 跨所行情、开差与信号 | [行情指南](MARKETS.md) |
+| 七类路线、进入退出报价和公式 | [核心概念](CONCEPTS.md) |
+| 原始周期、下次结算和净资金费 | [资金费](FUNDING.md) |
+| BTC/ETH、金银比、自由组合 | [双币](DUAL.md) |
+| 趋势、自动优选、条件回测、成本 | [历史与回测](HISTORY-AND-BACKTEST.md) |
+| 条件、通知和没收到提醒 | [监控](MONITORING.md) |
+| 公告、充提和借贷 | [资讯](INFORMATION.md) |
+| 股票代币、股票合约与传统证券 | [TradFi/RWA](TRADFI.md) |
+| 自己的节点、安装与路线带入 | [个人交易端](TRADER.md) |
+| 套餐、兑换码、账单与邀请 | [订阅与账户](SUBSCRIPTION.md) |
+| 自然语言问答、群内互动与命令 | [Telegram](TELEGRAM.md) |
 
-官方入口：[官网](https://51taoli.com/opportunities) · [社群](https://t.me/taoli51) · [公告](https://t.me/news_51taoli) · [官方小助手](https://t.me/taoli51_bot)
+## 查一个词或一个入口
+
+[功能地图](PRODUCT-MAP.md) · [搜索索引](SEARCH.md) · [中英术语表](GLOSSARY.md) · [数据与暂无](DATA-PRINCIPLES.md) · [安全反馈](../SECURITY.md)
+
+没找到答案？直接问 [@taoli51_bot](https://t.me/taoli51_bot)，或到[官方群](https://t.me/taoli51)交流。
