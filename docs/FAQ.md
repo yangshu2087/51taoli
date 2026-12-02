@@ -4,6 +4,8 @@
 
 [入门](#start) · [行情与路线](#markets) · [资金费与历史](#history) · [监控与 Telegram](#monitor) · [订阅与账户](#account) · [个人交易端](#trader)
 
+想边看图边操作？[官网指南](https://51taoli.com/community)提供完整步骤：[开差 / 清差](https://51taoli.com/community/guides/opening-closing-spread?utm_source=github) · [资金费周期](https://51taoli.com/community/guides/funding-rates?utm_source=github) · [双币](https://51taoli.com/community/guides/btc-eth-ratio?utm_source=github) · [通知排查](https://51taoli.com/community/guides/monitor-notifications?utm_source=github) · [交易端安装](https://51taoli.com/community/guides/trader-installation?utm_source=github)。
+
 <a id="start"></a>
 ## 入门
 

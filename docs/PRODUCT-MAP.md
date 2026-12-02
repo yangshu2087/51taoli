@@ -18,7 +18,7 @@
 | 订阅 | [/subscription](https://51taoli.com/subscription) | Free / Starter / Pro | [订阅](SUBSCRIPTION.md) |
 | 账户 | [/account](https://51taoli.com/account) | 会员、兑换和通知设置 | [账户 FAQ](FAQ.md#account) |
 | 推广 | [/promote](https://51taoli.com/promote) | 邀请、积分和订阅码 | [邀请与权益](SUBSCRIPTION.md) |
-| 社区 | [/community](https://51taoli.com/community) | 官方群、公告与图文指南 | [Telegram](TELEGRAM.md) |
+| 社区 | [/community](https://51taoli.com/community) | 13 篇独立图文指南、官方群和公告 | [官网文章索引](https://51taoli.com/community) · [Telegram](TELEGRAM.md) |
 | 下载 | [/download](https://51taoli.com/download) | 个人交易端安装教程 | [交易端](TRADER.md) |
 | 个人交易端入口 | [/trading](https://51taoli.com/trading) | 填写自己节点的 HTTPS 地址 | [交易端](TRADER.md) |
 

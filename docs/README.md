@@ -25,6 +25,24 @@
 | 套餐、兑换码、账单与邀请 | [订阅与账户](SUBSCRIPTION.md) |
 | 自然语言问答、群内互动与命令 | [Telegram](TELEGRAM.md) |
 
+## 官网分步图文
+
+无需登录；每篇都有操作步骤、相关问题和功能入口。
+
+- [跨交易所套利怎么看价差？](https://51taoli.com/community/guides/cross-exchange-arbitrage?utm_source=github)
+- [开差和清差有什么区别？](https://51taoli.com/community/guides/opening-closing-spread?utm_source=github)
+- [资金费 1 小时和 8 小时怎么比较？](https://51taoli.com/community/guides/funding-rates?utm_source=github)
+- [BTC/ETH 双币怎么看？](https://51taoli.com/community/guides/btc-eth-ratio?utm_source=github)
+- [怎么创建监控？](https://51taoli.com/community/guides/create-monitor?utm_source=github)
+- [监控为什么没有提醒？](https://51taoli.com/community/guides/monitor-notifications?utm_source=github)
+- [如何查看公告、充提与借贷？](https://51taoli.com/community/guides/exchange-information?utm_source=github)
+- [行情显示和筛选怎么设置？](https://51taoli.com/community/guides/market-display-settings?utm_source=github)
+- [订阅、兑换和账户怎么用？](https://51taoli.com/community/guides/subscription-and-account?utm_source=github)
+- [邀请和积分在哪里看？](https://51taoli.com/community/guides/referrals-and-points?utm_source=github)
+- [交易端要买域名吗，怎么安装？](https://51taoli.com/community/guides/trader-installation?utm_source=github)
+- [安装后怎么连接交易节点？](https://51taoli.com/community/guides/connect-trading-node?utm_source=github)
+- [股票代币和股票合约有什么区别？](https://51taoli.com/community/guides/tokenized-stocks-and-perpetuals?utm_source=github)
+
 ## 查一个词或一个入口
 
 [功能地图](PRODUCT-MAP.md) · [搜索索引](SEARCH.md) · [中英术语表](GLOSSARY.md) · [数据与暂无](DATA-PRINCIPLES.md) · [安全反馈](../SECURITY.md)
