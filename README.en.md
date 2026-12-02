@@ -6,7 +6,7 @@
 
 [**Open 51taoli →**](https://51taoli.com) · [**Markets →**](https://51taoli.com/markets) · [**Community →**](https://t.me/taoli51) · [**中文完整指南**](README.md)
 
-51taoli (also written **51TaoLi** or **51套利**) brings cryptocurrency spot markets, perpetual futures and TradFi/RWA products into a common research workflow. The product UI and detailed guides are currently Chinese-first.
+51taoli (also written **51TaoLi** or **51套利**) brings cryptocurrency spot markets, perpetual futures and TradFi/RWA products into a common research workflow. The product UI and detailed guides are currently Chinese-first. [Public step-by-step guides](https://51taoli.com/community) include screenshots, worked explanations and feature links; no sign-in is required to read them.
 
 ![Cross-exchange market table with long and short legs, spreads and funding](assets/screenshots/markets.jpg)
 

@@ -20,17 +20,19 @@
 
 ## 你想做什么？
 
+[官网图文指南](https://51taoli.com/community)无需登录，可按问题阅读；[GitHub 文档索引](docs/README.md)保留功能概览、术语和 FAQ。
+
 | 你的问题 | 用哪个功能 | 图文说明 |
 | --- | --- | --- |
-| 同一个币，哪两家交易所的报价有差异？ | [行情](https://51taoli.com/markets) | [筛选交易所、路线和信号](docs/MARKETS.md) |
-| 哪条路线可能收资金费？何时结算？ | [资金费](https://51taoli.com/funding) | [周期、下期预估和历史累计](docs/FUNDING.md) |
-| BTC/ETH、金银比、股票组合怎么看？ | [双币](https://51taoli.com/dual) | [同所、跨所与自由组合](docs/DUAL.md) |
-| 这条路线过去表现怎样？成本会吃掉多少？ | 行情行内「趋势 / 回测」 | [历史、条件回测与成本测算](docs/HISTORY-AND-BACKTEST.md) |
-| 不想一直盯盘，能到条件时提醒吗？ | [监控](https://51taoli.com/monitor) | [创建规则与通知排查](docs/MONITORING.md) |
-| 有没有下架、停提或借币成本变化？ | [资讯](https://51taoli.com/information) | [公告、充提与借贷](docs/INFORMATION.md) |
-| 股票代币、股票合约和券商股票怎么区分？ | 行情中的 TradFi 分类 | [TradFi / RWA 产品说明](docs/TRADFI.md) |
-| 怎么安装自己的交易端？ | [下载与安装](https://51taoli.com/download) | [个人交易端指南](docs/TRADER.md) |
-| 免费版能做什么？订阅码在哪里用？ | [订阅](https://51taoli.com/subscription) | [套餐、兑换与账户](docs/SUBSCRIPTION.md) |
+| 同一个币，哪两家交易所的报价有差异？ | [行情](https://51taoli.com/markets) | [筛选交易所、路线和信号](https://51taoli.com/community/guides/cross-exchange-arbitrage?utm_source=github) |
+| 哪条路线可能收资金费？何时结算？ | [资金费](https://51taoli.com/funding) | [周期、下期预估和历史累计](https://51taoli.com/community/guides/funding-rates?utm_source=github) |
+| BTC/ETH、金银比、股票组合怎么看？ | [双币](https://51taoli.com/dual) | [同所、跨所与自由组合](https://51taoli.com/community/guides/btc-eth-ratio?utm_source=github) |
+| 这条路线过去表现怎样？成本会吃掉多少？ | 行情行内「趋势 / 回测」 | [历史、条件回测与成本测算](https://51taoli.com/community/guides/opening-closing-spread?utm_source=github) |
+| 不想一直盯盘，能到条件时提醒吗？ | [监控](https://51taoli.com/monitor) | [创建规则与通知排查](https://51taoli.com/community/guides/monitor-notifications?utm_source=github) |
+| 有没有下架、停提或借币成本变化？ | [资讯](https://51taoli.com/information) | [公告、充提与借贷](https://51taoli.com/community/guides/exchange-information?utm_source=github) |
+| 股票代币、股票合约和券商股票怎么区分？ | 行情中的 TradFi 分类 | [TradFi / RWA 产品说明](https://51taoli.com/community/guides/tokenized-stocks-and-perpetuals?utm_source=github) |
+| 怎么安装自己的交易端？ | [下载与安装](https://51taoli.com/download) | [个人交易端指南](https://51taoli.com/community/guides/trader-installation?utm_source=github) |
+| 免费版能做什么？订阅码在哪里用？ | [订阅](https://51taoli.com/subscription) | [套餐、兑换与账户](https://51taoli.com/community/guides/subscription-and-account?utm_source=github) |
 
 ## 1. 把两条腿放在一起看
 
