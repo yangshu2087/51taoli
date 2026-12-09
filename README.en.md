@@ -42,11 +42,11 @@ The first letter is the **long** leg; the second is the **short** leg.
 - Routes: **FF, SF, FS, SS, TF, FT and TT**.
 
 ```text
-Opening spread (%) = 200 × (short bid − long ask) / (short bid + long ask)
-Closing cost (%)   = 200 × (short ask − long bid) / (short ask + long bid)
+Opening spread (%)      = 200 × (short bid − long ask) / (short bid + long ask)
+Closing cost spread (%) = 200 × (short ask − long bid) / (short ask + long bid)
 ```
 
-Closing cost retains its sign; it is not an absolute value. Missing quotes are unavailable, not zero. [Concepts and worked example](docs/CONCEPTS.md)
+Closing cost spread retains its sign; it is not an absolute value. Missing quotes are unavailable, not zero. [Concepts and worked example](docs/CONCEPTS.md)
 
 ## Funding and relative prices
 
@@ -74,4 +74,4 @@ The website handles research and alerts. The separate trading terminal runs on y
 - Reviewed FAQ assistant: [@taoli51_bot](https://t.me/taoli51_bot)
 - Feedback: [GitHub Issues](https://github.com/yangshu2087/51taoli/issues/new/choose)
 
-<sub>Updated 2026-12-02. Screenshots show the actual interface on that date; live values and entitlements may change.</sub>
+<sub>Screenshots show the actual interface (see [Interface Guide](docs/INTERFACE.md) for capture date); live values and entitlements may change.</sub>

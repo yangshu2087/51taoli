@@ -95,4 +95,4 @@ flowchart LR
 
 **官方入口：** [官网](https://51taoli.com) · [社群](https://t.me/taoli51) · [公告](https://t.me/news_51taoli) · [小助手](https://t.me/taoli51_bot) · [问题反馈](https://github.com/yangshu2087/51taoli/issues/new/choose)
 
-<sub>图文更新：2026-12-02。截图为当日实际页面，展示界面用法；行情与权益以官网为准。反馈请使用脱敏截图。</sub>
+<sub>截图为实际页面示例（采集日期见[界面图鉴](docs/INTERFACE.md)）；行情与权益以官网为准。反馈请使用脱敏截图。</sub>
