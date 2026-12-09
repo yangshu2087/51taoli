@@ -1,6 +1,6 @@
 # 51taoli 使用指南
 
-[官网](https://51taoli.com) · [GitHub 首页](../README.md) · [关键词搜索](SEARCH.md) · [English](../README.en.md)
+[官网](https://51taoli.com) · [GitHub 首页](../README.md) · [关键词搜索](SEARCH.md) · [English](../README.en.md)（最近校对：2026-12-09）
 
 ## 第一次来
 
@@ -45,6 +45,6 @@
 
 ## 查一个词或一个入口
 
-[功能地图](PRODUCT-MAP.md) · [搜索索引](SEARCH.md) · [中英术语表](GLOSSARY.md) · [数据与暂无](DATA-PRINCIPLES.md) · [安全反馈](../SECURITY.md)
+[功能地图](PRODUCT-MAP.md) · [搜索索引](SEARCH.md) · [中英术语表](GLOSSARY.md) · [数据与暂无](DATA-PRINCIPLES.md) · [安全反馈](../SECURITY.md) · [历史归档](history/README.md)
 
 没找到答案？直接问 [@taoli51_bot](https://t.me/taoli51_bot)，或到[官方群](https://t.me/taoli51)交流。

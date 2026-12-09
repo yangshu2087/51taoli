@@ -27,7 +27,7 @@
 
 ### 5. 支持哪些交易所或行情来源？
 
-行情选项包含 Binance、OKX、Bybit、Bitget、Gate、Hyperliquid、Aster、HTX、KuCoin、Lighter、Lighter RH、Arcus。收录名单不等于每个来源的全部产品都有有效报价。
+现行正式行情范围为 **Binance、OKX、Bybit、Bitget、Gate、Hyperliquid、Aster** 七所（公告、充提、借贷等辅助资讯主要覆盖前五所）；**HTX、KuCoin、Lighter、Lighter RH、Arcus** 处于分阶段扩展接入状态。收录名单不等于每个来源的全部产品都有有效报价，也不等于交易端全部支持下单。
 
 <a id="markets"></a>
 ## 行情与路线
