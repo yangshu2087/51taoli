@@ -70,7 +70,8 @@ flowchart LR
 
 ## 支持哪些市场？
 
-行情来源选项包括 **Binance（币安）、OKX（欧易）、Bybit、Bitget、Gate、Hyperliquid、Aster、HTX、KuCoin、Lighter、Lighter RH、Arcus**。不同来源的现货、合约、TradFi 和辅助数据覆盖不同，筛选结果以页面为准。
+- **现行正式行情范围（七所）**：**Binance（币安）、OKX（欧易）、Bybit、Bitget、Gate、Hyperliquid、Aster**（其中公告、充提与借贷等辅助资讯主要覆盖前五所）。
+- **分阶段扩展来源（五所）**：**HTX、KuCoin、Lighter、Lighter RH、Arcus** 正按产品目录与核验进度分阶段接入，不默认等同于全量正式覆盖；具体可筛选范围与数据完整性以官网实时页面为准。
 
 | 路线 | 做多 → 做空 | 常见用途 |
 | --- | --- | --- |
@@ -95,4 +96,4 @@ flowchart LR
 
 **官方入口：** [官网](https://51taoli.com) · [社群](https://t.me/taoli51) · [公告](https://t.me/news_51taoli) · [小助手](https://t.me/taoli51_bot) · [问题反馈](https://github.com/yangshu2087/51taoli/issues/new/choose)
 
-<sub>截图为实际页面示例（采集日期见[界面图鉴](docs/INTERFACE.md)）；行情与权益以官网为准。反馈请使用脱敏截图。</sub>
+<sub>截图为实际页面示例（采集日期见[界面图鉴](docs/INTERFACE.md)，文档最近校对：2026-12-09）；行情与权益以官网为准。反馈请使用脱敏截图。</sub>

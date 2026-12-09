@@ -21,6 +21,7 @@
 | Market alerts | Watch a defined object and condition without continuously refreshing | [Monitoring](docs/MONITORING.md) |
 | Market information | Check exchange announcements, deposit/withdrawal status and lending | [Information](docs/INFORMATION.md) |
 | TradFi / RWA | Distinguish tokenized products, derivatives and traditional securities | [TradFi](docs/TRADFI.md) |
+| Subscription & account | Compare Free / Starter / Pro tiers, redeem codes and referrals | [Subscription](docs/SUBSCRIPTION.md) |
 | Personal trading terminal | Install a separate node on your own Linux server | [Trader](docs/TRADER.md) |
 
 ## Start with a route, not just a percentage
@@ -58,7 +59,8 @@ Dual-asset ratios compare two assets. They are different from same-asset cross-e
 
 ## Market sources
 
-The market selector includes **Binance, OKX, Bybit, Bitget, Gate, Hyperliquid, Aster, HTX, KuCoin, Lighter, Lighter RH and Arcus**. Products, live quotes and auxiliary information have different coverage. Inclusion in the selector does not guarantee every instrument is available.
+- **Core live venues (7)**: **Binance, OKX, Bybit, Bitget, Gate, Hyperliquid and Aster** (exchange announcements, deposit/withdrawal status and lending mainly cover the first five).
+- **Staged expansion sources (5)**: **HTX, KuCoin, Lighter, Lighter RH and Arcus** are being integrated in stages subject to catalog and live verification, and do not imply full production coverage across every product. Actual availability is always shown on the live website.
 
 ## Research platform vs. personal terminal
 
@@ -74,4 +76,4 @@ The website handles research and alerts. The separate trading terminal runs on y
 - Reviewed FAQ assistant: [@taoli51_bot](https://t.me/taoli51_bot)
 - Feedback: [GitHub Issues](https://github.com/yangshu2087/51taoli/issues/new/choose)
 
-<sub>Screenshots show the actual interface (see [Interface Guide](docs/INTERFACE.md) for capture date); live values and entitlements may change.</sub>
+<sub>Screenshots show the actual interface (see [Interface Guide](docs/INTERFACE.md) for capture date; docs last reviewed: 2026-12-09); live values and entitlements may change.</sub>

@@ -27,7 +27,7 @@
 
 ## 按行情来源查
 
-Binance / 币安、OKX / 欧易、Bybit、Bitget、Gate、Hyperliquid、Aster、HTX / 火币、KuCoin、Lighter、Lighter RH、Arcus：在[行情页](https://51taoli.com/markets)选择做多所和做空所；资金费、资讯及具体产品的数据覆盖另看对应页面。
+现行正式七所（Binance / 币安、OKX / 欧易、Bybit、Bitget、Gate、Hyperliquid、Aster）与分阶段扩展来源（HTX / 火币、KuCoin、Lighter、Lighter RH、Arcus）：在[行情页](https://51taoli.com/markets)选择做多所和做空所；资金费、资讯及具体产品的数据覆盖另看对应页面。
 
 ## English search terms
 
