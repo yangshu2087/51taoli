@@ -1,0 +1,73 @@
+# 51taoli (51套利)
+
+> Cross-exchange crypto & TradFi/RWA arbitrage intelligence, native-interval funding rates, V2 strong spread signals, and asset risk intelligence. Strictly read-only research & monitoring — never executes orders and never touches exchange private keys.
+
+## Quick Connect for AI Agents (Remote Streamable HTTP MCP)
+
+- Free Public MCP (no key, no sign-up, Top 200 & V2 summaries, no artificial delay): `https://mcp.51taoli.com/mcp`
+- Paid Professional MCP (Starter / Pro `Authorization: Bearer <YOUR_KEY>`): `https://api.51taoli.com/developer/mcp`
+- Web MCP & API Hub: `https://51taoli.com/mcp-api`
+- Pricing & Unified Subscription: `https://51taoli.com/subscription`
+
+### Free MCP Tools (`https://mcp.51taoli.com/mcp`)
+- `get_data_status`: Check snapshot freshness and venue health across all 4 public snapshots (`markets`, `opportunities`, `funding`, `signals`).
+- `scan_top_opportunities`: Scan Top 200 cross-exchange spread opportunities and optional V2 strong signals. Params: `symbol`, `venue`, `long_venue`, `short_venue`, `domain` (`all|crypto|tradfi`), `route_type`, `min_spread_pct`, `include_signals`, `limit` (1–50).
+- `scan_funding_arbitrage`: Scan extreme cross-exchange funding pairs or single-venue rates with native intervals preserved. Params: `symbol`, `venue`, `domain`, `view` (`pairs|single`), `min_net_rate_pct`, `limit` (1–50).
+
+### Paid MCP Tools (`https://api.51taoli.com/developer/mcp`)
+- `get_data_status`: Check shared crypto and TradFi snapshot clocks (`refresh_on_request: false`).
+- `scan_top_opportunities`: Scan V2 strong spread signals (`scope: top200` on Starter; `scope: full` on Pro).
+- `scan_funding_arbitrage`: Scan funding arbitrage pairs & extreme rates (`scope: top200` on Starter; `scope: full` on Pro).
+- `search_routes`: Exact-asset routes across 3,000+ assets (parameter is `asset`, NOT `symbol`).
+- `get_route`: Read one exact route (`asset` + `route_id`) including amounts (OI / volume) and settled funding.
+- `get_settled_funding`: Official 1d / 3d / 7d net settled funding for an exact route (`asset` + `route_id`).
+- `get_history_rankings`: Pro-only completed 1d or 3d historical spread rankings (`days: 1 | 3`). Hindsight only, not a trade signal.
+- `get_asset_risk_intel`: Official exchange announcements, deposit/withdrawal suspension status, and margin lending reference rates/public capacity (`asset` on Starter; `assets` 1–10 batch on Pro).
+
+## Free Public REST API (`https://mcp.51taoli.com`, No Key, CORS, ETag)
+- `GET https://mcp.51taoli.com/v1/opportunities` — Top cross-exchange spreads (`symbol`, `venue`, `long_venue`, `short_venue`, `domain`, `route_type`, `min_spread_pct`, `sort`, `limit`).
+- `GET https://mcp.51taoli.com/v1/funding` — Native-interval funding arbitrage (`view=pairs|single`, `symbol`, `venue`, `domain`, `min_net_rate_pct`, `sort`, `limit`).
+- `GET https://mcp.51taoli.com/v1/signals` — V2 strong signals & compact risk highlights (`category=all|spread|funding|risk`, `symbol`, `venue`, `limit`).
+- `GET https://mcp.51taoli.com/v1/status` — Snapshot clocks and venue health.
+
+## Free Channelized RSS 2.0 Feeds (Edge-Cached 30–60s)
+- V2 Strong Signals: `https://mcp.51taoli.com/rss/signals.xml`
+- Extreme Funding Rates: `https://mcp.51taoli.com/rss/funding.xml`
+- Core Risk Summary: `https://mcp.51taoli.com/rss/risk.xml`
+
+## Paid Developer REST API (`https://api.51taoli.com`, Bearer Auth)
+- `GET /developer/v1/opportunities` — Mirrors `scan_top_opportunities`.
+- `GET /developer/v1/funding` — Mirrors `scan_funding_arbitrage`.
+- `GET /developer/v1/risk-intel` — Mirrors `get_asset_risk_intel` (`asset` or `assets`, `venue`, `announcement_limit`).
+- `GET /developer/v1/routes` — Exact-asset routes (`asset` required, NOT `symbol`).
+- `GET /developer/v1/route` — Single exact route (`asset`, `route_id`).
+- `GET /developer/v1/settled-funding` — Official 1/3/7d settled funding (`asset`, `route_id`).
+- `GET /developer/v1/rankings` — Completed 1/3d historical rankings (`days=1|3`, Pro only).
+- `GET /developer/v1/status` — Shared snapshot status.
+
+## Deep Links Back to 51taoli.com
+Every opportunity / route response returns absolute URLs under `links`:
+- `details`: `https://51taoli.com/opportunities/<symbol>?...`
+- `calculator`: `https://51taoli.com/calculator?...`
+- `monitor`: `https://51taoli.com/monitor?kind=route_opportunity&...` (pre-fills alert form only; requires user confirmation; read-only MCP never creates alerts automatically).
+
+## Plans & Quotas (Unified Web + Alerts + MCP/API)
+- Free ($0): No-key edge MCP/REST/RSS, Top 200 & V2 summaries, edge fair-use rate limit.
+- Starter ($19/mo, $199/yr): 20 req/min · 1,500 req/UTC day (personal cap), full-market exact routes, 1/3/7d settled funding, single-asset risk intel, 10 monitors, 2 targets (Telegram `@taoli51_bot` DM & daily digest + Lark).
+- Pro ($99/mo, $999/yr): 60 req/min · 15,000 req/UTC day (personal cap), full-market scanning, historical rankings, batch risk intel (up to 10 assets), 100 monitors, 5 targets.
+- Commercial Redistribution ($299+/mo): Required for republishing 51taoli market data, snapshots, or feeds in third-party apps/bots/services (`https://51taoli.com/subscription#commercial`).
+
+## Mandatory Agent Interpretation Rules
+1. Always call `get_data_status` or check `generated_at_ms` / `expires_at_ms` before recommending action. If an endpoint returns HTTP 503, report data unavailable and do not invent numbers.
+2. Missing (`null` / `N/A`) is NOT zero — never interpret missing funding, fees, announcements, or transfer status as zero risk or zero cost.
+3. Public margin borrowable capacity does NOT represent personal account borrowable quota.
+4. Preserve native funding settlement intervals (`1h` / `4h` / `8h`) rather than comparing raw percentages across different intervals.
+5. Strictly read-only: never claim to execute trades or automatically create monitors.
+
+## Canonical Docs & Specs in This Repository
+- English README: `https://github.com/yangshu2087/51taoli/blob/main/README.md`
+- Chinese README: `https://github.com/yangshu2087/51taoli/blob/main/README.zh-CN.md`
+- OpenAPI 3.1 Spec: `https://github.com/yangshu2087/51taoli/blob/main/openapi.yaml`
+- MCP Server Card: `https://github.com/yangshu2087/51taoli/blob/main/mcp/server-card.json`
+- Runnable Examples: `examples/query.py`, `examples/query.ts`, `examples/query.sh`, `examples/n8n.json`
+- Playbooks: `recipes/funding-arbitrage.md`, `recipes/spread-alert.md`, `recipes/risk.md`

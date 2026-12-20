@@ -1,0 +1,159 @@
+/**
+ * 51taoli Read-Only Market Intelligence API example (Free Edge & Paid Developer).
+ *
+ * License: MIT (example code only).
+ * Data Notice: This MIT license covers this sample script only and does NOT grant
+ * commercial redistribution rights for 51taoli market data, snapshots, or feeds.
+ * Commercial licensing ($299+/mo): https://51taoli.com/subscription#commercial
+ *
+ * Requirements: Node.js 20+ (built-in fetch) or Bun / Deno.
+ *
+ * Usage:
+ *   # Free Edge Layer (no API key required)
+ *   npx tsx examples/query.ts opportunities --limit=5
+ *   npx tsx examples/query.ts funding --limit=5
+ *   npx tsx examples/query.ts signals --limit=5
+ *   npx tsx examples/query.ts status
+ *
+ *   # Paid Developer Layer (Starter / Pro)
+ *   export TAOLI_API_KEY="td1.<account_id>.<secret>"
+ *   npx tsx examples/query.ts routes --mode=paid --asset=BTC --limit=5
+ *   npx tsx examples/query.ts risk-intel --mode=paid --asset=BTC
+ */
+
+type Mode = "free" | "paid";
+type Endpoint =
+  | "opportunities"
+  | "funding"
+  | "signals"
+  | "status"
+  | "routes"
+  | "risk-intel"
+  | "rankings";
+
+interface RouteLinks {
+  details: string;
+  calculator?: string;
+  monitor: string;
+}
+
+const FREE_BASE_URL = (process.env.TAOLI_FREE_BASE_URL ?? "https://mcp.51taoli.com").replace(/\/+$/, "");
+const PAID_BASE_URL = (process.env.TAOLI_PAID_BASE_URL ?? "https://api.51taoli.com").replace(/\/+$/, "");
+
+function parseArgs(argv: string[]) {
+  const endpoint = (argv[0] ?? "opportunities") as Endpoint;
+  const opts: Record<string, string> = {};
+  for (const arg of argv.slice(1)) {
+    if (arg.startsWith("--")) {
+      const [k, v = "true"] = arg.slice(2).split("=", 2);
+      opts[k] = v;
+    }
+  }
+  const mode: Mode = (opts.mode as Mode) ?? (process.env.TAOLI_API_KEY ? "paid" : "free");
+  return {
+    endpoint,
+    mode,
+    asset: opts.asset ?? "",
+    venue: opts.venue ?? "",
+    scope: opts.scope ?? "top200",
+    days: opts.days ?? "1",
+    limit: opts.limit ?? "5",
+  };
+}
+
+function buildUrlAndHeaders(cfg: ReturnType<typeof parseArgs>): { url: string; headers: Record<string, string> } {
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    "User-Agent": "51taoli-public-example-ts/1.0",
+  };
+
+  if (cfg.mode === "free") {
+    const params = new URLSearchParams({ limit: cfg.limit });
+    if (cfg.asset) params.set("symbol", cfg.asset);
+    if (cfg.venue) params.set("venue", cfg.venue);
+
+    switch (cfg.endpoint) {
+      case "opportunities":
+        return { url: `${FREE_BASE_URL}/v1/opportunities?${params}`, headers };
+      case "funding":
+        params.set("view", "pairs");
+        return { url: `${FREE_BASE_URL}/v1/funding?${params}`, headers };
+      case "signals":
+        params.set("category", "all");
+        return { url: `${FREE_BASE_URL}/v1/signals?${params}`, headers };
+      case "status":
+        return { url: `${FREE_BASE_URL}/v1/status`, headers };
+      default:
+        throw new Error(`Endpoint '${cfg.endpoint}' requires --mode=paid and TAOLI_API_KEY.`);
+    }
+  }
+
+  const apiKey = (process.env.TAOLI_API_KEY ?? "").trim();
+  if (!apiKey) {
+    throw new Error("TAOLI_API_KEY is not set. Export TAOLI_API_KEY or pass --mode=free.");
+  }
+  headers.Authorization = `Bearer ${apiKey}`;
+
+  switch (cfg.endpoint) {
+    case "routes": {
+      if (!cfg.asset) throw new Error("--asset=<SYMBOL> is required for routes (parameter name is `asset`).");
+      const params = new URLSearchParams({ asset: cfg.asset, limit: cfg.limit });
+      return { url: `${PAID_BASE_URL}/developer/v1/routes?${params}`, headers };
+    }
+    case "opportunities": {
+      const params = new URLSearchParams({ scope: cfg.scope, limit: cfg.limit });
+      if (cfg.venue) params.set("venue", cfg.venue);
+      return { url: `${PAID_BASE_URL}/developer/v1/opportunities?${params}`, headers };
+    }
+    case "funding": {
+      const params = new URLSearchParams({ scope: cfg.scope, limit: cfg.limit });
+      if (cfg.venue) params.set("venue", cfg.venue);
+      return { url: `${PAID_BASE_URL}/developer/v1/funding?${params}`, headers };
+    }
+    case "risk-intel": {
+      if (!cfg.asset) throw new Error("--asset=<SYMBOL> is required for risk-intel.");
+      const params = new URLSearchParams({ asset: cfg.asset });
+      if (cfg.venue) params.set("venue", cfg.venue);
+      return { url: `${PAID_BASE_URL}/developer/v1/risk-intel?${params}`, headers };
+    }
+    case "rankings": {
+      const params = new URLSearchParams({ days: cfg.days, limit: cfg.limit });
+      return { url: `${PAID_BASE_URL}/developer/v1/rankings?${params}`, headers };
+    }
+    case "status":
+      return { url: `${PAID_BASE_URL}/developer/v1/status`, headers };
+    default:
+      throw new Error(`Unsupported paid endpoint: ${cfg.endpoint}`);
+  }
+}
+
+async function main(): Promise<void> {
+  const cfg = parseArgs(process.argv.slice(2));
+  const { url, headers } = buildUrlAndHeaders(cfg);
+
+  const response = await fetch(url, { method: "GET", headers });
+  if (!response.ok) {
+    const body = await response.text();
+    const retryAfter = response.headers.get("retry-after");
+    const guidance: Record<number, string> = {
+      401: "Check TAOLI_API_KEY (missing, malformed, expired, or revoked).",
+      403: "Check your Starter/Pro subscription tier for this endpoint or scope.",
+      409: "Snapshot rotated during pagination; restart from offset=0.",
+      429: `Rate or UTC daily limit reached. Retry-After: ${retryAfter ?? "unknown"}s.`,
+      503: "Snapshot unavailable or service protection active; retry shortly.",
+    };
+    console.error(`HTTP ${response.status}: ${guidance[response.status] ?? "Request failed."}`);
+    console.error(body);
+    process.exit(1);
+  }
+
+  const payload = (await response.json()) as {
+    items?: Array<{ symbol?: string; asset?: string; links?: RouteLinks }>;
+  };
+  console.log(JSON.stringify(payload, null, 2));
+}
+
+main().catch((err: unknown) => {
+  console.error(err instanceof Error ? err.message : String(err));
+  process.exit(1);
+});

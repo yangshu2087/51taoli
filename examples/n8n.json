@@ -1,0 +1,219 @@
+{
+  "name": "51taoli Free RSS to Community Broadcast (Signals / Funding / Risk)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Every 5 Minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://mcp.51taoli.com/rss/signals.xml"
+      },
+      "id": "rss-signals",
+      "name": "RSS: V2 Strong Signals",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://mcp.51taoli.com/rss/funding.xml"
+      },
+      "id": "rss-funding",
+      "name": "RSS: Extreme Funding",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://mcp.51taoli.com/rss/risk.xml"
+      },
+      "id": "rss-risk",
+      "name": "RSS: Core Risk Summary",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 3
+      },
+      "id": "merge-feeds",
+      "name": "Merge 3 Feeds",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Deduplicate RSS items using workflow static data and format a clean broadcast message.\nconst staticData = $getWorkflowStaticData('global');\nif (!Array.isArray(staticData.seenIds)) {\n  staticData.seenIds = [];\n}\nconst seen = new Set(staticData.seenIds);\nconst output = [];\n\nfor (const item of $input.all()) {\n  const d = item.json || {};\n  const guid = String(d.guid || d.id || d.link || d.title || '');\n  if (!guid || seen.has(guid)) continue;\n  seen.add(guid);\n\n  const title = String(d.title || '51taoli Signal').trim();\n  const summary = String(d.contentSnippet || d.content || '').replace(/\\s+/g, ' ').trim().slice(0, 280);\n  const link = String(d.link || 'https://51taoli.com/mcp-api').trim();\n  const pubDate = String(d.isoDate || d.pubDate || '').trim();\n\n  const text = [\n    `[51taoli] ${title}`,\n    summary ? summary : null,\n    pubDate ? `Time: ${pubDate}` : null,\n    `Open: ${link}`,\n    'Note: Read-only market snapshot; missing values are N/A (not zero). Not financial advice.'\n  ].filter(Boolean).join('\\n');\n\n  output.push({ json: { guid, title, link, pubDate, text } });\n}\n\nstaticData.seenIds = Array.from(seen).slice(-500);\nreturn output.slice(0, 5);"
+      },
+      "id": "dedup-format",
+      "name": "Deduplicate & Format Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{$env.TELEGRAM_BOT_TOKEN}}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $env.TELEGRAM_CHAT_ID, text: $json.text, disable_web_page_preview: true }) }}",
+        "options": {}
+      },
+      "id": "send-telegram",
+      "name": "Send to Telegram (Optional)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1180,
+        200
+      ],
+      "disabled": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.DISCORD_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ content: $json.text }) }}",
+        "options": {}
+      },
+      "id": "send-discord",
+      "name": "Send to Discord (Enable & Set DISCORD_WEBHOOK_URL)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1180,
+        400
+      ],
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Every 5 Minutes": {
+      "main": [
+        [
+          {
+            "node": "RSS: V2 Strong Signals",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS: Extreme Funding",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS: Core Risk Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS: V2 Strong Signals": {
+      "main": [
+        [
+          {
+            "node": "Merge 3 Feeds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS: Extreme Funding": {
+      "main": [
+        [
+          {
+            "node": "Merge 3 Feeds",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "RSS: Core Risk Summary": {
+      "main": [
+        [
+          {
+            "node": "Merge 3 Feeds",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge 3 Feeds": {
+      "main": [
+        [
+          {
+            "node": "Deduplicate & Format Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicate & Format Alert": {
+      "main": [
+        [
+          {
+            "node": "Send to Telegram (Optional)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send to Discord (Enable & Set DISCORD_WEBHOOK_URL)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "notes": "MIT-licensed example template for personal/internal automation. Commercial redistribution of 51taoli feeds requires a separate commercial license ($299+/mo): https://51taoli.com/subscription#commercial"
+  }
+}

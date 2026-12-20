@@ -1,0 +1,297 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.51taoli/market-intelligence",
+  "title": "51taoli Cross-Exchange Arbitrage & Risk Intelligence",
+  "description": "Read-only remote MCP server for cross-exchange crypto & TradFi/RWA spread opportunities, native-interval funding arbitrage, V2 strong signals, and asset risk intelligence across 12 venues. Free public endpoint requires no API key; Starter/Pro Bearer keys unlock full-market 3,000+ asset queries and risk intelligence.",
+  "version": "1.0.0",
+  "homepage": "https://51taoli.com/mcp-api",
+  "documentationUrl": "https://github.com/yangshu2087/51taoli",
+  "repository": {
+    "url": "https://github.com/yangshu2087/51taoli",
+    "source": "github"
+  },
+  "license": "MIT (integration examples only; market data excludes commercial redistribution rights)",
+  "categories": [
+    "finance",
+    "crypto",
+    "market-data",
+    "arbitrage",
+    "research"
+  ],
+  "tags": [
+    "mcp",
+    "mcp-server",
+    "streamable-http",
+    "crypto-arbitrage",
+    "funding-rate",
+    "market-data",
+    "risk-intelligence",
+    "read-only"
+  ],
+  "remotes": [
+    {
+      "id": "free-edge",
+      "type": "streamable-http",
+      "url": "https://mcp.51taoli.com/mcp",
+      "description": "Free public remote MCP on Cloudflare Edge (no API key, Top 200 opportunities, native-interval funding arbitrage, V2 strong signal summaries, no artificial delay).",
+      "authentication": {
+        "type": "none",
+        "required": false
+      }
+    },
+    {
+      "id": "paid-developer",
+      "type": "streamable-http",
+      "url": "https://api.51taoli.com/developer/mcp",
+      "description": "Paid Starter ($19/mo) & Pro ($99/mo) remote MCP unlocking full-market 3,000+ asset routes, official 1/3/7d settled funding, historical rankings, and asset risk intelligence.",
+      "authentication": {
+        "type": "bearer",
+        "required": true,
+        "header": "Authorization",
+        "scheme": "Bearer",
+        "envVar": "TAOLI_API_KEY",
+        "manageUrl": "https://51taoli.com/mcp-api"
+      }
+    }
+  ],
+  "capabilities": {
+    "tools": true,
+    "resources": false,
+    "prompts": false,
+    "readOnly": true,
+    "stateless": true
+  },
+  "safety": {
+    "readOnly": true,
+    "executesTrades": false,
+    "collectsExchangeSecrets": false,
+    "autoWritesMonitors": false,
+    "disclaimers": [
+      "Strictly read-only research and monitoring; never executes orders or handles exchange API secrets.",
+      "Missing or null values do not mean zero fee, zero funding, or zero risk.",
+      "Public margin borrowable capacity does not represent personal account borrowable quota.",
+      "Deep links to /monitor only pre-fill the alert form for explicit user confirmation."
+    ]
+  },
+  "tools": [
+    {
+      "name": "get_data_status",
+      "description": "Check shared snapshot availability, generation clocks, and venue health without triggering origin refresh.",
+      "tiers": ["free", "starter", "pro"],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "scan_top_opportunities",
+      "description": "Scan cross-exchange spread opportunities and V2 strong signals with absolute detail, calculator, and alert pre-fill links. Free/Starter cover Top 200; Pro unlocks full-market scope.",
+      "tiers": ["free", "starter", "pro"],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "symbol": { "type": "string", "description": "Optional asset filter (Free Edge)." },
+          "domain": { "type": "string", "enum": ["all", "crypto", "tradfi"], "default": "all" },
+          "scope": { "type": "string", "enum": ["top200", "full"], "default": "top200", "description": "Paid endpoint only; `full` requires Pro." },
+          "venue": { "type": "string" },
+          "long_venue": { "type": "string" },
+          "short_venue": { "type": "string" },
+          "route_type": { "type": "string", "enum": ["FF", "SF", "FS", "SS", "TF", "FT", "TT"] },
+          "min_spread_pct": { "type": "number", "description": "Free Edge minimum opening spread (%)." },
+          "min_open_spread_pct": { "type": "number", "description": "Paid endpoint minimum opening spread (%)." },
+          "include_signals": { "type": "boolean", "description": "Free Edge option to include V2 strong signals." },
+          "signal_tier": { "type": "string", "enum": ["all", "watch", "strong"], "description": "Paid endpoint signal tier filter." },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "scan_funding_arbitrage",
+      "description": "Scan cross-exchange funding-rate arbitrage pairs and extreme single-venue rates with native settlement intervals preserved. Free/Starter cover Top 200; Pro unlocks full-market scope.",
+      "tiers": ["free", "starter", "pro"],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "symbol": { "type": "string", "description": "Optional asset filter (Free Edge)." },
+          "domain": { "type": "string", "enum": ["all", "crypto", "tradfi"], "default": "all" },
+          "scope": { "type": "string", "enum": ["top200", "full"], "default": "top200", "description": "Paid endpoint only; `full` requires Pro." },
+          "venue": { "type": "string" },
+          "view": { "type": "string", "enum": ["pairs", "single"], "default": "pairs", "description": "Free Edge view selector." },
+          "min_net_rate_pct": { "type": "number", "description": "Free Edge minimum net rate filter (%)." },
+          "min_annualized_pct": { "type": "number", "description": "Paid endpoint minimum annualized filter (%)." },
+          "extreme_only": { "type": "boolean", "default": false, "description": "Paid endpoint extreme-rate filter." },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "search_routes",
+      "description": "Search exact-asset arbitrage routes across 3,000+ assets from shared snapshots (requires `asset`, not `symbol`). Percentages are not expected returns.",
+      "tiers": ["starter", "pro"],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": ["asset"],
+        "properties": {
+          "asset": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "domain": { "type": "string", "enum": ["all", "crypto", "tradfi"], "default": "all" },
+          "long_venue": { "type": "string" },
+          "short_venue": { "type": "string" },
+          "sort": { "type": "string", "default": "open_desc" },
+          "currency": { "type": "string", "enum": ["USD", "USDT", "USDC"], "default": "USDT" },
+          "oi_min": { "type": "number", "minimum": 0 },
+          "oi_max": { "type": "number", "minimum": 0 },
+          "volume_min": { "type": "number", "minimum": 0 },
+          "volume_max": { "type": "number", "minimum": 0 },
+          "risk_min": { "type": "number", "minimum": 0 },
+          "risk_max": { "type": "number", "minimum": 0 },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 20, "default": 20 },
+          "offset": { "type": "integer", "minimum": 0, "maximum": 1000, "default": 0 },
+          "snapshot_id": { "type": "string", "pattern": "^[a-f0-9]{32}$" }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_route",
+      "description": "Read one exact route using `asset` and `route_id` returned by `search_routes`, including OI/volume amounts and settled funding.",
+      "tiers": ["starter", "pro"],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": ["asset", "route_id"],
+        "properties": {
+          "asset": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "route_id": { "type": "string", "minLength": 1, "maxLength": 512 }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_settled_funding",
+      "description": "Read official 1/3/7-day net settled funding rates for an exact route. Null is not zero or an account payment.",
+      "tiers": ["starter", "pro"],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": ["asset", "route_id"],
+        "properties": {
+          "asset": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "route_id": { "type": "string", "minLength": 1, "maxLength": 512 }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_history_rankings",
+      "description": "Read completed 1-day or 3-day historical spread rankings (Pro only). Retrospective hindsight, not a trade signal.",
+      "tiers": ["pro"],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": ["days"],
+        "properties": {
+          "days": { "type": "integer", "enum": [1, 3] },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 20, "default": 20 }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_asset_risk_intel",
+      "description": "Aggregate official exchange announcements, deposit/withdrawal suspension status, and margin lending reference rates/public capacity. Starter supports 1 asset; Pro supports 1-10 assets.",
+      "tiers": ["starter", "pro"],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "asset": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Single asset symbol (Starter & Pro)." },
+          "assets": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "minItems": 1,
+            "maxItems": 10,
+            "description": "Batch asset list (1-10 assets; >1 requires Pro)."
+          },
+          "venue": { "type": "string" },
+          "announcement_limit": { "type": "integer", "minimum": 1, "maximum": 20, "default": 10 }
+        },
+        "additionalProperties": false
+      }
+    }
+  ],
+  "pricing": {
+    "url": "https://51taoli.com/subscription",
+    "commercialUrl": "https://51taoli.com/subscription#commercial",
+    "tiers": [
+      {
+        "id": "free",
+        "priceUsdMonthly": 0,
+        "quota": "Edge fair-use rate limit (no API key)"
+      },
+      {
+        "id": "starter",
+        "priceUsdMonthly": 19,
+        "priceUsdYearly": 199,
+        "quota": "20 req/min · 1,500 req/UTC day (personal cap)"
+      },
+      {
+        "id": "pro",
+        "priceUsdMonthly": 99,
+        "priceUsdYearly": 999,
+        "quota": "60 req/min · 15,000 req/UTC day (personal cap)"
+      },
+      {
+        "id": "commercial",
+        "priceUsdMonthlyFrom": 299,
+        "quota": "Custom contract & commercial redistribution SLA"
+      }
+    ]
+  }
+}
