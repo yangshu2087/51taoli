@@ -1,99 +1,142 @@
-<p align="center"><img src="assets/brand/51taoli-logo-horizontal.jpg" alt="51taoli · 51套利" width="440"></p>
+<p align="center"><img src="assets/brand/51taoli-logo-horizontal.jpg" alt="51taoli · Cross-Market Arbitrage MCP & API" width="440"></p>
 
-# 51taoli｜51套利 · 全市场套利信息平台
+# 51taoli — Cross-Exchange Arbitrage MCP, REST API & Market Intelligence
 
-**看跨所价差、比较资金费、研究双币、设置提醒。需要交易时，再进入自己的个人交易端。**
+**Connect your AI assistant in 30 seconds with zero sign-up. Discover cross-exchange spreads, native-interval funding opportunities, and V2 strong signals across 12 venues — then upgrade for full-market 3,000+ asset queries, risk intelligence, and real-time Telegram/Lark alerts.**
 
-[**打开官网 →**](https://51taoli.com)　[**开始看行情 →**](https://51taoli.com/markets)　[**加入社群 →**](https://t.me/taoli51)　[**问小助手 →**](https://t.me/taoli51_bot)
+[**MCP & API Hub →**](https://51taoli.com/mcp-api) · [**Open Markets →**](https://51taoli.com/markets) · [**Pricing & Plans →**](https://51taoli.com/subscription) · [**中文完整版 (README.zh-CN.md)**](README.zh-CN.md)
 
-[新手上手](docs/USE-51TAOLI.md) · [功能图鉴](docs/INTERFACE.md) · [常见问题](docs/FAQ.md) · [按关键词找答案](docs/SEARCH.md) · [English](README.en.md)
+> **Free tier finds opportunities. Paid tiers help verify risk and track them continuously.**  
+> Strictly **read-only** research and monitoring — no order execution, no exchange private keys, and no automatic monitor writes.
 
-## 一眼了解 51taoli
+---
 
-51taoli（51套利、51TaoLi）把不同交易所的行情放在同一个页面里。你可以比较现货与合约、跨所合约、TradFi/RWA 产品的价格差异，查看资金费、历史曲线和影响路线的公告、充提、借贷信息。
+## 30-Second Quick Start for AI Assistants (No API Key Required)
 
-**不用先打开十几个交易所页面。先找到想研究的路线，再看细节、算成本、设提醒。**
+### 1. Copy-paste prompt for Claude / Cursor / Codex / ChatGPT
 
-![51taoli 首页：资产概览、历史榜单和跨交易所路线卡片](assets/screenshots/opportunities.jpg)
+> Connect to https://mcp.51taoli.com/mcp. Check freshness with get_data_status, then list the top three results each from scan_top_opportunities and scan_funding_arbitrage. Show venues, opening spread or funding per native interval, timestamp and detail/calculator/alert links. Mark missing values N/A. Never trade. If disconnected, walk me through MCP setup.
 
-首页左侧找资产，右侧看历史榜单和路线；从一条路线可以继续进入趋势、回测或监控。图中历史榜单是历史计算结果，不是实盘业绩。
+### 2. Connect via Remote Streamable HTTP MCP
 
-## 你想做什么？
+**Free public endpoint (no key, no registration):** `https://mcp.51taoli.com/mcp`  
+**Paid professional endpoint (Starter / Pro Bearer key):** `https://api.51taoli.com/developer/mcp`
 
-[官网图文指南](https://51taoli.com/community)无需登录，可按问题阅读；[GitHub 文档索引](docs/README.md)保留功能概览、术语和 FAQ。
-
-| 你的问题 | 用哪个功能 | 图文说明 |
+| Client | Free (No Key) | Paid (Starter / Pro) |
 | --- | --- | --- |
-| 同一个币，哪两家交易所的报价有差异？ | [行情](https://51taoli.com/markets) | [筛选交易所、路线和信号](https://51taoli.com/community/guides/cross-exchange-arbitrage?utm_source=github) |
-| 哪条路线可能收资金费？何时结算？ | [资金费](https://51taoli.com/funding) | [周期、下期预估和历史累计](https://51taoli.com/community/guides/funding-rates?utm_source=github) |
-| BTC/ETH、金银比、股票组合怎么看？ | [双币](https://51taoli.com/dual) | [同所、跨所与自由组合](https://51taoli.com/community/guides/btc-eth-ratio?utm_source=github) |
-| 这条路线过去表现怎样？成本会吃掉多少？ | 行情行内「趋势 / 回测」 | [历史、条件回测与成本测算](https://51taoli.com/community/guides/opening-closing-spread?utm_source=github) |
-| 不想一直盯盘，能到条件时提醒吗？ | [监控](https://51taoli.com/monitor) | [创建规则与通知排查](https://51taoli.com/community/guides/monitor-notifications?utm_source=github) |
-| 有没有下架、停提或借币成本变化？ | [资讯](https://51taoli.com/information) | [公告、充提与借贷](https://51taoli.com/community/guides/exchange-information?utm_source=github) |
-| 股票代币、股票合约和券商股票怎么区分？ | 行情中的 TradFi 分类 | [TradFi / RWA 产品说明](https://51taoli.com/community/guides/tokenized-stocks-and-perpetuals?utm_source=github) |
-| 怎么安装自己的交易端？ | [下载与安装](https://51taoli.com/download) | [个人交易端指南](https://51taoli.com/community/guides/trader-installation?utm_source=github) |
-| 免费版能做什么？订阅码在哪里用？ | [订阅](https://51taoli.com/subscription) | [套餐、兑换与账户](https://51taoli.com/community/guides/subscription-and-account?utm_source=github) |
+| **Claude Code** | `claude mcp add --transport http taoli https://mcp.51taoli.com/mcp` | `claude mcp add --transport http taoli https://api.51taoli.com/developer/mcp --header "Authorization: Bearer <YOUR_KEY>"` |
+| **Codex CLI** | `codex mcp add taoli --url https://mcp.51taoli.com/mcp` | `codex mcp add taoli --url https://api.51taoli.com/developer/mcp --bearer-token-env-var TAOLI_API_KEY` |
+| **Cursor** (`mcp.json`) | `{"mcpServers":{"taoli":{"url":"https://mcp.51taoli.com/mcp"}}}` | `{"mcpServers":{"taoli":{"url":"https://api.51taoli.com/developer/mcp","headers":{"Authorization":"Bearer <YOUR_KEY>"}}}}` |
+| **Generic Streamable HTTP** | `{"type":"streamable-http","url":"https://mcp.51taoli.com/mcp"}` | `{"type":"streamable-http","url":"https://api.51taoli.com/developer/mcp","headers":{"Authorization":"Bearer <YOUR_KEY>"}}` |
 
-## 1. 把两条腿放在一起看
+> **ChatGPT note:** In ChatGPT Developer Mode with custom MCP support, create an app using `https://mcp.51taoli.com/mcp` with no authentication. Never paste a paid Bearer key directly into chat messages.
 
-行情表按“上行做多、下行做空”展示一条路线。筛选资产、路线类型、做多所和做空所，再比较开差、清差、资金费、历史和规模指标。
+---
 
-![跨交易所套利行情：BTC 路线、买卖报价、开差清差与资金费](assets/screenshots/markets.jpg)
+## Run 3 Live Public Queries Right Now (No Key)
 
-**开差**看进入时的报价，**清差**看退出时的报价。想知道“这个数字为什么变大了”，可以继续看高位偏离、前高、短时突升等信号的依据。
+All free endpoints run on Cloudflare Edge over low-latency shared snapshots (no artificial delay) and return absolute deep links back to [51taoli.com](https://51taoli.com) for route details, payoff calculation, and pre-filled alert creation:
 
-[看懂行情表 →](docs/MARKETS.md)　[七类路线与计算公式 →](docs/CONCEPTS.md)
+```bash
+# 1. Top cross-exchange spread opportunities (Top 200 / V2 strong signals)
+curl -sS "https://mcp.51taoli.com/v1/opportunities?limit=5"
 
-## 2. 资金费和双币，各有各的看法
+# 2. Extreme funding-rate arbitrage pairs (native intervals preserved)
+curl -sS "https://mcp.51taoli.com/v1/funding?limit=5"
 
-- **资金费**：看原始费率、结算周期、下次结算腿、预计下期净收，以及历史累计资金费。不同周期不能只比较一个百分比。
-- **双币**：选择两个资产和对应产品，查看开比、清比及历史。BTC/ETH 是两个资产的比值，不是同一个币的跨所价差。
-
-![双币 BTC / ETH：两腿选择、开比清比与真实历史曲线](assets/screenshots/dual.jpg)
-
-[资金费图解 →](docs/FUNDING.md)　[双币图解 →](docs/DUAL.md)
-
-## 3. 从研究到提醒，再到自己的交易端
-
-```mermaid
-flowchart LR
-    A[找资产与路线] --> B[看报价和历史]
-    B --> C[回测与成本测算]
-    C --> D[设置监控提醒]
-    C --> E[按需带入个人交易端]
-    E --> F[在自己的节点核对并保存暂停卡片]
+# 3. Real-time V2 strong signals & core risk summary
+curl -sS "https://mcp.51taoli.com/v1/signals?limit=5"
 ```
 
-行情端负责研究与提醒；个人交易端独立运行在你自己的服务器上。**监控提醒、带入路线和保存卡片，都不等于已经下单。**
+Need a paid full-market exact query (Starter / Pro)? Note that `/developer/v1/routes` filters by `asset` (not `symbol`):
 
-[监控与通知 →](docs/MONITORING.md)　[个人交易端 →](docs/TRADER.md)
+```bash
+curl -sS "https://api.51taoli.com/developer/v1/routes?asset=BTC&limit=5" \
+  -H "Authorization: Bearer $TAOLI_API_KEY"
+```
 
-## 支持哪些市场？
+See runnable clients in [`examples/query.sh`](examples/query.sh), [`examples/query.py`](examples/query.py), [`examples/query.ts`](examples/query.ts), and [`examples/n8n.json`](examples/n8n.json).
 
-- **现行正式行情范围（七所）**：**Binance（币安）、OKX（欧易）、Bybit、Bitget、Gate、Hyperliquid、Aster**（其中公告、充提与借贷等辅助资讯主要覆盖前五所）。
-- **分阶段扩展来源（五所）**：**HTX、KuCoin、Lighter、Lighter RH、Arcus** 正按产品目录与核验进度分阶段接入，不默认等同于全量正式覆盖；具体可筛选范围与数据完整性以官网实时页面为准。
+---
 
-| 路线 | 做多 → 做空 | 常见用途 |
+## 3 Free Channelized RSS Feeds
+
+Drop these into any RSS reader, n8n workflow, Discord webhook, or Telegram channel bot (edge-cached 30–60s, zero auth):
+
+| Feed | URL | Content |
 | --- | --- | --- |
-| FF | 合约 → 合约 | 跨所合约价差、资金费比较 |
-| SF / FS | 现货 → 合约 / 合约 → 现货 | 正向、反向期现研究 |
-| SS | 现货 → 现货 | 跨所现货比较 |
-| TF / FT / TT | 涉及 TradFi/RWA 现货腿 | 股票、商品等产品的跨市场比较 |
+| **V2 Strong Signals** | `https://mcp.51taoli.com/rss/signals.xml` | High-threshold spread signals, sudden spikes, and index deviations |
+| **Extreme Funding Rates** | `https://mcp.51taoli.com/rss/funding.xml` | Native-interval extreme funding rates & cross-venue net funding pairs |
+| **Core Risk Summary** | `https://mcp.51taoli.com/rss/risk.xml` | Compact high-priority risk highlights from the public signals snapshot |
 
-理论价差不等于最终收益；金额、深度、费用、借贷和退出条件会影响实际结果。[用例与公式](docs/CONCEPTS.md)
+Import [`examples/n8n.json`](examples/n8n.json) to turn these feeds into an automated Telegram / Discord broadcast with deduplication.
 
-## 不知道从哪里开始？
+---
 
-1. 打开 [行情](https://51taoli.com/markets)，选一个熟悉的资产。
-2. 看两腿产品和报价时间，再打开「趋势 / 回测」。
-3. 需要持续跟踪时，点该路线的「监控」。
+## Plans, Quotas & Commercial Licensing
 
-直接问 [@taoli51_bot](https://t.me/taoli51_bot) 也可以：**“什么是清差？”“双币怎么用？”“收不到提醒怎么办？”**
+One unified subscription covers **web research + real-time monitoring alerts + REST API & Remote MCP**:
 
-## 继续了解
+| Capability | Free ($0) | Starter ($19/mo · $199/yr) | Pro ($99/mo · $999/yr) | Commercial ($299+/mo) |
+| --- | --- | --- | --- | --- |
+| **Core Positioning** | Zero-friction opportunity discovery | Automated tracking & AI-assisted verification | Full-market scanning & multi-channel automation | Commercial redistribution & SLA |
+| **Web Research** | Guest: Top 200 across 12 venues; Signed-in: basic full market | Full research pages, 20-level depth, backtest, dual-asset, announcements/transfers/lending | All Starter web research capabilities | By contract |
+| **Remote MCP & REST API** | No-key edge layer: `get_data_status`, `scan_top_opportunities`, `scan_funding_arbitrage` (Top 200 & V2 summaries, no artificial delay) | Personal Bearer key: full-market 3,000+ asset exact routes (`search_routes` / `get_route`), official 1/3/7d `get_settled_funding`, single-asset `get_asset_risk_intel` | Pro Bearer key: full-market `scan_top_opportunities` / `scan_funding_arbitrage`, `get_history_rankings`, batch `get_asset_risk_intel` | Custom high-frequency / white-label access |
+| **Rate & Daily Quota** | Edge fair-use rate limit | **20 req/min · 1,500 req/UTC day** | **60 req/min · 15,000 req/UTC day** | Contract custom |
+| **Alerts & Delivery** | 3 public RSS feeds + public Telegram channel | **10 monitors · 2 targets** (Telegram `@taoli51_bot` DM & daily digest + Lark/Feishu) | **100 monitors · 5 targets** (Telegram + Lark/Feishu + Phase 2 signed Webhook) | Contract custom |
+| **Perks & Billing** | — | Stripe monthly/annual, redeem codes, referrals | Annual includes 10 Starter 1-month gift codes | Invoice / commercial agreement |
 
-[产品介绍](docs/PRODUCT.md) · [全部文档](docs/README.md) · [界面图鉴](docs/INTERFACE.md) · [功能入口地图](docs/PRODUCT-MAP.md) · [术语表](docs/GLOSSARY.md) · [常见问题](docs/FAQ.md)
+- **Quota disclaimer:** Listed per-minute and UTC-day numbers are **personal upper caps**, subject to fair-use policies and global capacity protection.
+- **Commercial redistribution ($299+/month):** Republishing 51taoli market data, snapshots, or feeds inside third-party paid apps, bots, terminals, SaaS products, or white-label services requires a separate commercial agreement. Contact us via [51taoli.com/subscription#commercial](https://51taoli.com/subscription#commercial).
 
-**官方入口：** [官网](https://51taoli.com) · [社群](https://t.me/taoli51) · [公告](https://t.me/news_51taoli) · [小助手](https://t.me/taoli51_bot) · [问题反馈](https://github.com/yangshu2087/51taoli/issues/new/choose)
+---
 
-<sub>截图为实际页面示例（采集日期见[界面图鉴](docs/INTERFACE.md)，文档最近校对：2026-12-09）；行情与权益以官网为准。反馈请使用脱敏截图。</sub>
+## Repository Map & Integration Artifacts
+
+This repository (`51taoli-public`) is the **single official open integration hub** for 51taoli:
+
+| Path | Purpose |
+| --- | --- |
+| [`llms.txt`](llms.txt) | Concise machine-readable site, endpoint, and MCP guide for AI agents |
+| [`openapi.yaml`](openapi.yaml) | OpenAPI 3.1 specification for both Free Edge (`/v1/*`) and Paid Developer (`/developer/v1/*`) APIs |
+| [`mcp/server-card.json`](mcp/server-card.json) | Standard MCP directory card for Glama, mcp.so, and Official MCP Registry |
+| [`examples/query.py`](examples/query.py) | Runnable Python client supporting both Free and Paid modes |
+| [`examples/query.ts`](examples/query.ts) | Runnable TypeScript / Node 20+ client supporting both Free and Paid modes |
+| [`examples/query.sh`](examples/query.sh) | Runnable shell / curl quickstart for Free and Paid endpoints |
+| [`examples/n8n.json`](examples/n8n.json) | Importable n8n workflow template (RSS → Telegram / Discord community broadcast) |
+| [`recipes/funding-arbitrage.md`](recipes/funding-arbitrage.md) | Playbook: scanning native-interval funding arbitrage and verifying 1/3/7d settlements |
+| [`recipes/spread-alert.md`](recipes/spread-alert.md) | Playbook: discovering V2 spread signals and pre-filling web/Telegram monitors |
+| [`recipes/risk.md`](recipes/risk.md) | Playbook: AI pre-trade risk checklist (announcements, deposit/withdraw halts, lending) |
+| [`docs/README.md`](docs/README.md) | Full product guides, screenshots, formulas, and FAQ (Chinese-first) |
+
+---
+
+## Market Coverage & Product Workflow
+
+![Cross-exchange market table with long and short legs, spreads and funding](assets/screenshots/markets.jpg)
+
+- **Core live venues (7):** Binance, OKX, Bybit, Bitget, Gate, Hyperliquid, and Aster (exchange announcements, deposit/withdrawal status, and lending mainly cover the first five).
+- **Staged expansion venues (5):** HTX, KuCoin, Lighter, Lighter RH, and Arcus are rolled out in stages subject to live catalog and verification; actual live coverage is always shown on [51taoli.com](https://51taoli.com).
+- **Route types:** `FF` (perp–perp), `SF` / `FS` (spot–perp), `SS` (spot–spot), and `TF` / `FT` / `TT` (TradFi/RWA spot legs).
+- **Research vs. execution:** 51taoli handles market intelligence, backtesting, AI queries, and alerts. When you decide to execute, use the separate self-hosted personal terminal [`51taoli-trader`](https://51taoli.com/download) on your own server.
+
+---
+
+## Open-Source Boundary, Licensing & Compliance
+
+- **What is open vs. closed:** Only integration specifications (`openapi.yaml`, `llms.txt`, `mcp/server-card.json`), runnable client examples, recipes, and public guides are published in this repository. The 12-venue data collection cluster, core indexing and arbitrage engine, risk-intelligence computation, billing system, and production deployment configurations are **strictly closed-source**.
+- **License boundary:** Sample code in [`examples/`](examples/query.py) is provided under the **MIT License**. **This code license does NOT grant commercial redistribution rights** for 51taoli market data, snapshots, RSS feeds, or API responses. Commercial redistribution requires a separate agreement starting at **$299+/month** ([details](https://51taoli.com/subscription#commercial)).
+- **Read-only guarantee:** Every MCP tool and REST endpoint is strictly **read-only**. 51taoli never places orders, never handles exchange API secrets, and never writes alerts automatically from an AI query — deep links only pre-fill `/monitor` for explicit user review and confirmation.
+- **Data honesty & risk disclaimers:**
+  - **Missing is not zero:** `null`, `N/A`, or missing fields mean data is unavailable or expired — never zero fee, zero funding, or zero risk.
+  - **Public lending capacity is not personal quota:** Public exchange borrowable capacity and reference interest rates do not guarantee what your individual account can borrow.
+  - **Quotes are not guaranteed profit:** Opening/closing spreads, estimated next net funding, and historical rankings are analytical snapshots and retrospective calculations, not executable live returns.
+- **Security:** Never share API keys, exchange secrets, or account credentials in public GitHub issues or Telegram chats. See [`SECURITY.md`](SECURITY.md).
+
+---
+
+## Official Links
+
+- **Website & API Hub:** [51taoli.com](https://51taoli.com) · [51taoli.com/mcp-api](https://51taoli.com/mcp-api) · [51taoli.com/subscription](https://51taoli.com/subscription)
+- **Community & Support:** [Telegram Group (@taoli51)](https://t.me/taoli51) · [Announcements (@news_51taoli)](https://t.me/news_51taoli) · [FAQ & Alert Bot (@taoli51_bot)](https://t.me/taoli51_bot)
+- **Issues & Feedback:** [GitHub Issues](https://github.com/yangshu2087/51taoli/issues/new/choose)

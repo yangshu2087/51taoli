@@ -1,0 +1,1618 @@
+openapi: 3.1.0
+info:
+  title: 51taoli Open & Developer Read-Only Market Intelligence API
+  version: 1.0.0
+  summary: Cross-exchange arbitrage spreads, native-interval funding rates, V2 strong signals, and asset risk intelligence.
+  description: |
+    51taoli provides two strictly read-only HTTP API tiers:
+
+    1. **Free Edge Layer (`https://mcp.51taoli.com`)**: Zero-auth Cloudflare Edge REST (`/v1/*`),
+       stateless Streamable HTTP MCP (`POST /mcp`), and channelized RSS 2.0 feeds (`/rss/*.xml`)
+       backed by low-latency shared snapshots (Top 200 & V2 summaries, no artificial delay).
+    2. **Paid Developer Layer (`https://api.51taoli.com`)**: Bearer-authenticated full-market REST
+       (`/developer/v1/*`) and Streamable HTTP MCP (`POST /developer/mcp`) bundled with Starter
+       ($19/mo · 20 req/min · 1,500 req/UTC day) and Pro ($99/mo · 60 req/min · 15,000 req/UTC day)
+       subscriptions. Listed quotas are personal upper caps subject to fair-use and global capacity protection.
+
+    **Compliance & Data Honesty:**
+    - Strictly read-only: never executes orders, never handles exchange API secrets, and never auto-writes alerts.
+    - Missing (`null`) is never zero (not zero fee, not zero funding, not zero risk).
+    - Public margin lending capacity does not represent personal account borrowable quota.
+    - Sample code in this repository is MIT-licensed; market data, snapshots, and feeds are **not** licensed for commercial redistribution (commercial licenses start at $299+/month: https://51taoli.com/subscription#commercial).
+  contact:
+    name: 51taoli Open Platform
+    url: https://51taoli.com/mcp-api
+  license:
+    name: MIT (example code only; commercial market-data redistribution requires separate license)
+    url: https://51taoli.com/subscription#commercial
+
+servers:
+  - url: https://mcp.51taoli.com
+    description: Free Edge Layer (no API key required; Top 200 & V2 strong signal summaries)
+  - url: https://api.51taoli.com
+    description: Paid Developer Layer (Starter / Pro Bearer API key required)
+
+tags:
+  - name: Free Edge REST
+    description: Zero-auth public read-only endpoints served from Cloudflare Edge (`https://mcp.51taoli.com/v1/*`).
+  - name: Free Edge RSS
+    description: Zero-auth channelized RSS 2.0 feeds (`https://mcp.51taoli.com/rss/*.xml`).
+  - name: Paid Developer REST
+    description: Bearer-authenticated Starter / Pro read-only endpoints (`https://api.51taoli.com/developer/v1/*`).
+
+paths:
+  /v1/opportunities:
+    servers:
+      - url: https://mcp.51taoli.com
+        description: Free Edge Layer
+    get:
+      operationId: freeScanTopOpportunities
+      tags: [Free Edge REST]
+      summary: Scan Top 200 cross-exchange spread opportunities (Free Edge)
+      description: |
+        Returns cross-exchange spread opportunities from the low-latency public `opportunities` snapshot.
+        Supports ETag / `If-None-Match` (304 Not Modified) and returns HTTP 503 with `Cache-Control: no-store`
+        if the underlying snapshot is missing or expired (never triggers origin recomputation).
+      parameters:
+        - name: symbol
+          in: query
+          description: Filter by asset symbol (case-insensitive, e.g. BTC, ETH).
+          schema:
+            type: string
+            maxLength: 64
+        - name: venue
+          in: query
+          description: Match either long_exchange or short_exchange.
+          schema:
+            type: string
+            maxLength: 32
+        - name: long_venue
+          in: query
+          description: Filter by long leg exchange id.
+          schema:
+            type: string
+            maxLength: 32
+        - name: short_venue
+          in: query
+          description: Filter by short leg exchange id.
+          schema:
+            type: string
+            maxLength: 32
+        - name: domain
+          in: query
+          description: Market domain filter.
+          schema:
+            type: string
+            enum: [all, crypto, tradfi]
+            default: all
+        - name: route_type
+          in: query
+          description: Route type (first letter = long leg, second letter = short leg).
+          schema:
+            type: string
+            enum: [FF, SF, FS, SS, TF, FT, TT]
+        - name: min_spread_pct
+          in: query
+          description: Minimum opening spread percentage.
+          schema:
+            type: number
+        - name: sort
+          in: query
+          description: Result ordering.
+          schema:
+            type: string
+            enum: [open_spread_desc, open_spread_asc, volume_desc, funding_desc]
+            default: open_spread_desc
+        - name: limit
+          in: query
+          description: Maximum number of rows to return (1–100).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: Fresh opportunity rows from the public snapshot.
+          headers:
+            ETag:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FreeOpportunitiesResponse"
+        "304":
+          description: Snapshot unchanged (ETag matched).
+        "503":
+          $ref: "#/components/responses/SnapshotUnavailable"
+
+  /v1/funding:
+    servers:
+      - url: https://mcp.51taoli.com
+        description: Free Edge Layer
+    get:
+      operationId: freeScanFundingArbitrage
+      tags: [Free Edge REST]
+      summary: Scan cross-exchange funding pairs or single-venue extreme rates (Free Edge)
+      description: |
+        Returns native-interval funding arbitrage pairs (`view=pairs`) or single-venue extreme funding rates (`view=single`)
+        from the public `funding` snapshot.
+      parameters:
+        - name: view
+          in: query
+          description: Choose cross-venue funding pairs or single-venue funding rows.
+          schema:
+            type: string
+            enum: [pairs, single]
+            default: pairs
+        - name: symbol
+          in: query
+          schema:
+            type: string
+            maxLength: 64
+        - name: venue
+          in: query
+          schema:
+            type: string
+            maxLength: 32
+        - name: domain
+          in: query
+          schema:
+            type: string
+            enum: [all, crypto, tradfi]
+            default: all
+        - name: min_net_rate_pct
+          in: query
+          description: Minimum net 8h-normalized rate or absolute funding rate filter (%).
+          schema:
+            type: number
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [net_rate_desc, annualized_desc, open_spread_desc]
+            default: net_rate_desc
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: Fresh funding rows from the public snapshot.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FreeFundingResponse"
+        "304":
+          description: Snapshot unchanged (ETag matched).
+        "503":
+          $ref: "#/components/responses/SnapshotUnavailable"
+
+  /v1/signals:
+    servers:
+      - url: https://mcp.51taoli.com
+        description: Free Edge Layer
+    get:
+      operationId: freeGetSignals
+      tags: [Free Edge REST]
+      summary: Read V2 strong signals and compact risk highlights (Free Edge)
+      description: |
+        Reads the compact public `signals` snapshot (≤64 KiB, 20s refresh, 60s TTL) containing
+        V2 high-threshold spread signals, extreme funding signals, and compact risk highlights.
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [all, spread, funding, risk]
+            default: all
+        - name: symbol
+          in: query
+          schema:
+            type: string
+            maxLength: 64
+        - name: venue
+          in: query
+          schema:
+            type: string
+            maxLength: 32
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: Fresh V2 signals and compact risk summaries.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FreeSignalsResponse"
+        "304":
+          description: Snapshot unchanged (ETag matched).
+        "503":
+          $ref: "#/components/responses/SnapshotUnavailable"
+
+  /v1/status:
+    servers:
+      - url: https://mcp.51taoli.com
+        description: Free Edge Layer
+    get:
+      operationId: freeGetDataStatus
+      tags: [Free Edge REST]
+      summary: Check public snapshot freshness and venue health (Free Edge)
+      responses:
+        "200":
+          description: Snapshot health and per-venue status across all 4 public snapshots.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FreeStatusResponse"
+
+  /rss/signals.xml:
+    servers:
+      - url: https://mcp.51taoli.com
+        description: Free Edge Layer
+    get:
+      operationId: freeRssSignals
+      tags: [Free Edge RSS]
+      summary: V2 Strong Signals RSS 2.0 feed
+      responses:
+        "200":
+          description: RSS 2.0 XML document containing V2 strong spread & funding signals.
+          content:
+            application/rss+xml:
+              schema:
+                type: string
+        "503":
+          $ref: "#/components/responses/SnapshotUnavailable"
+
+  /rss/funding.xml:
+    servers:
+      - url: https://mcp.51taoli.com
+        description: Free Edge Layer
+    get:
+      operationId: freeRssFunding
+      tags: [Free Edge RSS]
+      summary: Extreme Funding Rates RSS 2.0 feed
+      responses:
+        "200":
+          description: RSS 2.0 XML document containing extreme native-interval funding opportunities.
+          content:
+            application/rss+xml:
+              schema:
+                type: string
+        "503":
+          $ref: "#/components/responses/SnapshotUnavailable"
+
+  /rss/risk.xml:
+    servers:
+      - url: https://mcp.51taoli.com
+        description: Free Edge Layer
+    get:
+      operationId: freeRssRisk
+      tags: [Free Edge RSS]
+      summary: Core Risk Summary RSS 2.0 feed
+      description: Compact high-priority risk highlights derived from the public `signals` snapshot.
+      responses:
+        "200":
+          description: RSS 2.0 XML document containing compact risk highlights.
+          content:
+            application/rss+xml:
+              schema:
+                type: string
+        "503":
+          $ref: "#/components/responses/SnapshotUnavailable"
+
+  /developer/v1/opportunities:
+    servers:
+      - url: https://api.51taoli.com
+        description: Paid Developer Layer
+    get:
+      operationId: scan_top_opportunities
+      tags: [Paid Developer REST]
+      security:
+        - BearerAuth: []
+      summary: Scan V2 strong spread signals & top opportunities (Starter Top 200 / Pro Full Market)
+      description: |
+        Mirrors MCP tool `scan_top_opportunities`. Starter keys default to `scope=top200` (max `limit=20`);
+        requesting `scope=full` on Starter returns `403 pro_tier_required`. Pro keys unlock full-market scanning (`limit` up to 50).
+      parameters:
+        - name: domain
+          in: query
+          schema:
+            type: string
+            enum: [all, crypto, tradfi]
+            default: all
+        - name: scope
+          in: query
+          description: "`top200` (Starter & Pro) or `full` (Pro only)."
+          schema:
+            type: string
+            enum: [top200, full]
+            default: top200
+        - name: venue
+          in: query
+          schema:
+            type: string
+            pattern: "^[a-z0-9_-]{1,32}$"
+        - name: long_venue
+          in: query
+          schema:
+            type: string
+            pattern: "^[a-z0-9_-]{1,32}$"
+        - name: short_venue
+          in: query
+          schema:
+            type: string
+            pattern: "^[a-z0-9_-]{1,32}$"
+        - name: route_type
+          in: query
+          schema:
+            type: string
+            enum: [FF, SF, FS, SS, TF, FT, TT]
+        - name: min_open_spread_pct
+          in: query
+          schema:
+            type: number
+        - name: signal_tier
+          in: query
+          schema:
+            type: string
+            enum: [all, watch, strong]
+            default: all
+        - name: limit
+          in: query
+          description: 1–50 (Starter capped at 20).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        "200":
+          description: Opportunity scan results with absolute links.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperOpportunitiesResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /developer/v1/funding:
+    servers:
+      - url: https://api.51taoli.com
+        description: Paid Developer Layer
+    get:
+      operationId: scan_funding_arbitrage
+      tags: [Paid Developer REST]
+      security:
+        - BearerAuth: []
+      summary: Scan funding-rate arbitrage pairs and extreme single-venue rates (Starter Top 200 / Pro Full Market)
+      description: Mirrors MCP tool `scan_funding_arbitrage`. Preserves original settlement intervals and settlement countdowns.
+      parameters:
+        - name: domain
+          in: query
+          schema:
+            type: string
+            enum: [all, crypto, tradfi]
+            default: all
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum: [top200, full]
+            default: top200
+        - name: venue
+          in: query
+          schema:
+            type: string
+            pattern: "^[a-z0-9_-]{1,32}$"
+        - name: min_annualized_pct
+          in: query
+          schema:
+            type: number
+        - name: extreme_only
+          in: query
+          schema:
+            type: boolean
+            default: false
+        - name: limit
+          in: query
+          description: 1–50 (Starter capped at 20).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        "200":
+          description: Funding arbitrage pairs and extreme single-venue rates.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperFundingResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /developer/v1/risk-intel:
+    servers:
+      - url: https://api.51taoli.com
+        description: Paid Developer Layer
+    get:
+      operationId: get_asset_risk_intel
+      tags: [Paid Developer REST]
+      security:
+        - BearerAuth: []
+      summary: Query structured asset risk intelligence (announcements, deposit/withdraw status, lending)
+      description: |
+        Mirrors MCP tool `get_asset_risk_intel`. Starter keys may query 1 asset per request; Pro keys may batch up to 10 assets.
+        Requesting multiple assets on Starter returns `403 pro_tier_required`.
+        Missing fields are explicitly marked via `available: false` and `missing_reason` — never treat missing data as safe or zero,
+        and never treat public margin borrowable capacity as personal account quota.
+      parameters:
+        - name: asset
+          in: query
+          description: Single asset symbol (e.g. BTC). Use `asset` or `assets`.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+        - name: assets
+          in: query
+          description: Comma-separated or repeated asset symbols (1–10; >1 requires Pro).
+          schema:
+            type: array
+            items:
+              type: string
+              minLength: 1
+              maxLength: 64
+            minItems: 1
+            maxItems: 10
+          style: form
+          explode: true
+        - name: venue
+          in: query
+          description: Optional exchange filter.
+          schema:
+            type: string
+            pattern: "^[a-z0-9_-]{1,32}$"
+        - name: announcement_limit
+          in: query
+          description: Maximum announcements per asset (1–20).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 10
+      responses:
+        "200":
+          description: Per-asset announcements, deposit/withdraw transfer status, and lending reference data.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperRiskIntelResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /developer/v1/routes:
+    servers:
+      - url: https://api.51taoli.com
+        description: Paid Developer Layer
+    get:
+      operationId: search_routes
+      tags: [Paid Developer REST]
+      security:
+        - BearerAuth: []
+      summary: Search exact-asset routes across 3,000+ assets (Starter / Pro)
+      description: |
+        Mirrors MCP tool `search_routes`. **Note:** the required query parameter is `asset` (NOT `symbol`).
+        Pass the returned `snapshot_id` when paginating with `offset > 0`; if the shared snapshot rotated, the API returns `409 snapshot_changed_restart_pagination`.
+      parameters:
+        - name: asset
+          in: query
+          required: true
+          description: Exact asset symbol (e.g. BTC, ETH, AAPL). Parameter name is `asset`, not `symbol`.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+        - name: domain
+          in: query
+          schema:
+            type: string
+            enum: [all, crypto, tradfi]
+            default: all
+        - name: long_venue
+          in: query
+          schema:
+            type: string
+            pattern: "^[a-z0-9_-]{1,32}$"
+        - name: short_venue
+          in: query
+          schema:
+            type: string
+            pattern: "^[a-z0-9_-]{1,32}$"
+        - name: sort
+          in: query
+          schema:
+            type: string
+            pattern: "^(open|net_funding|settled_1d|settled_3d|settled_7d)_(asc|desc)$"
+            default: open_desc
+        - name: currency
+          in: query
+          schema:
+            type: string
+            enum: [USD, USDT, USDC]
+            default: USDT
+        - name: oi_min
+          in: query
+          schema:
+            type: number
+            minimum: 0
+        - name: oi_max
+          in: query
+          schema:
+            type: number
+            minimum: 0
+        - name: volume_min
+          in: query
+          schema:
+            type: number
+            minimum: 0
+        - name: volume_max
+          in: query
+          schema:
+            type: number
+            minimum: 0
+        - name: risk_min
+          in: query
+          schema:
+            type: number
+            minimum: 0
+        - name: risk_max
+          in: query
+          schema:
+            type: number
+            minimum: 0
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 1000
+            default: 0
+        - name: snapshot_id
+          in: query
+          description: 32-character hex snapshot fingerprint required when `offset > 0`.
+          schema:
+            type: string
+            pattern: "^[a-f0-9]{32}$"
+      responses:
+        "200":
+          description: Paginated exact-asset routes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperRoutesResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/SnapshotChanged"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /developer/v1/route:
+    servers:
+      - url: https://api.51taoli.com
+        description: Paid Developer Layer
+    get:
+      operationId: get_route
+      tags: [Paid Developer REST]
+      security:
+        - BearerAuth: []
+      summary: Read one exact route by asset and route_id (Starter / Pro)
+      description: Mirrors MCP tool `get_route`. Includes leg quotes, settled funding summaries, OI/volume amounts (`null` when unavailable), and absolute links.
+      parameters:
+        - name: asset
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+        - name: route_id
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 512
+      responses:
+        "200":
+          description: Exact route projection.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperRouteItem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /developer/v1/settled-funding:
+    servers:
+      - url: https://api.51taoli.com
+        description: Paid Developer Layer
+    get:
+      operationId: get_settled_funding
+      tags: [Paid Developer REST]
+      security:
+        - BearerAuth: []
+      summary: Read official 1/3/7-day net settled funding for an exact route (Starter / Pro)
+      description: Mirrors MCP tool `get_settled_funding`. `null` means missing, expired, or not applicable — never zero or an account payment.
+      parameters:
+        - name: asset
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+        - name: route_id
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 512
+      responses:
+        "200":
+          description: Official 1d, 3d, and 7d net settled funding windows.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperSettledFundingResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /developer/v1/rankings:
+    servers:
+      - url: https://api.51taoli.com
+        description: Paid Developer Layer
+    get:
+      operationId: get_history_rankings
+      tags: [Paid Developer REST]
+      security:
+        - BearerAuth: []
+      summary: Read completed 1-day or 3-day historical spread rankings (Pro only)
+      description: |
+        Mirrors MCP tool `get_history_rankings`. Requires a Pro subscription (`403 pro_tier_required` on Starter).
+        Rankings are retrospective calculations on retained samples, not a live trading signal or track record.
+      parameters:
+        - name: days
+          in: query
+          required: true
+          description: Completed ranking window in days (`1` or `3`).
+          schema:
+            type: integer
+            enum: [1, 3]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 20
+      responses:
+        "200":
+          description: Completed historical ranking items.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperRankingsResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /developer/v1/status:
+    servers:
+      - url: https://api.51taoli.com
+        description: Paid Developer Layer
+    get:
+      operationId: get_data_status
+      tags: [Paid Developer REST]
+      security:
+        - BearerAuth: []
+      summary: Check shared crypto and TradFi snapshot clocks (Starter / Pro)
+      description: "Mirrors MCP tool `get_data_status`. Reads completed shared snapshots only (`refresh_on_request: false`)."
+      responses:
+        "200":
+          description: Shared snapshot availability and timestamps.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperStatusResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: td1.<account_id>.<secret>
+      description: Personal Starter or Pro API key managed at https://51taoli.com/mcp-api (signed-in users).
+
+  responses:
+    Unauthorized:
+      description: Missing, malformed, expired, or revoked Bearer key (`invalid_developer_key`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Forbidden:
+      description: Active paid subscription or higher tier required (`paid_developer_access_required` or `pro_tier_required`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFound:
+      description: Requested route was not found in the specified asset (`route_not_found_in_asset`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    SnapshotChanged:
+      description: Shared snapshot rotated during pagination; restart from `offset=0` (`snapshot_changed_restart_pagination`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ValidationError:
+      description: Invalid query arguments.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    RateLimited:
+      description: Per-minute, UTC-day, concurrency, or ingress limit exceeded (`developer_ingress_limit` or `developer_limit_exceeded`). Wait `Retry-After` seconds.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ServiceUnavailable:
+      description: Shared snapshot unavailable, access store unavailable, or circuit breaker open (`developer_api_circuit_open`, `shared_data_unavailable`, `developer_access_unavailable`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    SnapshotUnavailable:
+      description: "Public edge snapshot missing or expired (`Cache-Control: no-store`). Retry shortly."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+        error:
+          type: string
+        retry_after_seconds:
+          type: [integer, "null"]
+
+    RouteLinks:
+      type: object
+      required: [details, calculator, monitor]
+      properties:
+        details:
+          type: string
+          format: uri
+          description: Absolute URL to route details on https://51taoli.com/opportunities/...
+        calculator:
+          type: string
+          format: uri
+          description: Absolute URL to payoff & cost calculator on https://51taoli.com/calculator?...
+        monitor:
+          type: string
+          format: uri
+          description: Absolute URL to pre-fill alert creation on https://51taoli.com/monitor?kind=route_opportunity&... (never auto-submits).
+
+    FreeEnvelope:
+      type: object
+      required: [source, scope, mode, generation, generated_at_ms, expires_at_ms, updated_at, as_of, stale, refresh_interval_seconds, total, limit, disclaimer]
+      properties:
+        source:
+          type: string
+        scope:
+          type: string
+          example: free_top200
+        mode:
+          type: string
+          enum: [normal, degraded]
+        generation:
+          type: integer
+        generated_at_ms:
+          type: integer
+        expires_at_ms:
+          type: integer
+        updated_at:
+          type: string
+          format: date-time
+        as_of:
+          type: string
+          format: date-time
+        stale:
+          type: boolean
+        refresh_interval_seconds:
+          type: integer
+        total:
+          type: integer
+        limit:
+          type: integer
+        disclaimer:
+          type: string
+
+    FreeOpportunityItem:
+      type: object
+      required: [symbol, domain, route_type, long_exchange, short_exchange, open_spread_pct, observed_at_ms, links]
+      properties:
+        symbol:
+          type: string
+        display_name:
+          type: [string, "null"]
+        domain:
+          type: string
+          enum: [crypto, tradfi]
+        route_type:
+          type: string
+        long_exchange:
+          type: string
+        short_exchange:
+          type: string
+        open_spread_pct:
+          type: [number, "null"]
+        close_spread_pct:
+          type: [number, "null"]
+        net_funding_pct_8h:
+          type: [number, "null"]
+        funding_interval_hours:
+          type: [number, "null"]
+        volume_24h_usd:
+          type: [number, "null"]
+        open_interest_usd:
+          type: [number, "null"]
+        liquidity_tier:
+          type: [string, "null"]
+          enum: [high, medium, low, null]
+        observed_at_ms:
+          type: integer
+        links:
+          $ref: "#/components/schemas/RouteLinks"
+
+    FreeOpportunitiesResponse:
+      allOf:
+        - $ref: "#/components/schemas/FreeEnvelope"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/FreeOpportunityItem"
+
+    FreeFundingPairItem:
+      type: object
+      required: [symbol, domain, route_type, long_exchange, short_exchange, observed_at_ms, links]
+      properties:
+        symbol:
+          type: string
+        domain:
+          type: string
+          enum: [crypto, tradfi]
+        route_type:
+          type: string
+        long_exchange:
+          type: string
+        short_exchange:
+          type: string
+        long_rate_pct:
+          type: [number, "null"]
+        short_rate_pct:
+          type: [number, "null"]
+        net_rate_pct_8h:
+          type: [number, "null"]
+        annualized_pct:
+          type: [number, "null"]
+        long_interval_hours:
+          type: [number, "null"]
+        short_interval_hours:
+          type: [number, "null"]
+        next_settlement_ms:
+          type: [integer, "null"]
+        open_spread_pct:
+          type: [number, "null"]
+        observed_at_ms:
+          type: integer
+        links:
+          $ref: "#/components/schemas/RouteLinks"
+
+    FreeFundingSingleItem:
+      type: object
+      required: [symbol, domain, exchange, observed_at_ms, links]
+      properties:
+        symbol:
+          type: string
+        domain:
+          type: string
+          enum: [crypto, tradfi]
+        exchange:
+          type: string
+        funding_rate_pct:
+          type: [number, "null"]
+        interval_hours:
+          type: [number, "null"]
+        annualized_pct:
+          type: [number, "null"]
+        next_settlement_ms:
+          type: [integer, "null"]
+        volume_24h_usd:
+          type: [number, "null"]
+        observed_at_ms:
+          type: integer
+        links:
+          $ref: "#/components/schemas/RouteLinks"
+
+    FreeFundingResponse:
+      allOf:
+        - $ref: "#/components/schemas/FreeEnvelope"
+        - type: object
+          required: [view, items]
+          properties:
+            view:
+              type: string
+              enum: [pairs, single]
+            items:
+              type: array
+              items:
+                oneOf:
+                  - $ref: "#/components/schemas/FreeFundingPairItem"
+                  - $ref: "#/components/schemas/FreeFundingSingleItem"
+
+    FreeSignalItem:
+      type: object
+      properties:
+        id:
+          type: [string, "null"]
+        category:
+          type: string
+          enum: [spread, funding, risk, announcement, transfer_suspended]
+        symbol:
+          type: [string, "null"]
+        domain:
+          type: [string, "null"]
+        route_type:
+          type: [string, "null"]
+        exchange:
+          type: [string, "null"]
+        long_exchange:
+          type: [string, "null"]
+        short_exchange:
+          type: [string, "null"]
+        open_spread_pct:
+          type: [number, "null"]
+        close_spread_pct:
+          type: [number, "null"]
+        funding_rate_pct:
+          type: [number, "null"]
+        interval_hours:
+          type: [number, "null"]
+        annualized_pct:
+          type: [number, "null"]
+        next_settlement_ms:
+          type: [integer, "null"]
+        signal_tier:
+          type: [string, "null"]
+          enum: [strong, watch, null]
+        signal_tag:
+          type: [string, "null"]
+        severity:
+          type: [string, "null"]
+          enum: [high, medium, null]
+        title:
+          type: [string, "null"]
+        source_url:
+          type: [string, "null"]
+        volume_24h_usd:
+          type: [number, "null"]
+        observed_at_ms:
+          type: integer
+        links:
+          $ref: "#/components/schemas/RouteLinks"
+
+    FreeSignalsResponse:
+      allOf:
+        - $ref: "#/components/schemas/FreeEnvelope"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/FreeSignalItem"
+
+    FreeStatusResponse:
+      type: object
+      required: [source, checked_at_ms, checked_at, overall_status, snapshots, venues]
+      properties:
+        source:
+          type: string
+        checked_at_ms:
+          type: integer
+        checked_at:
+          type: string
+          format: date-time
+        overall_status:
+          type: string
+          enum: [healthy, degraded, unavailable]
+        snapshots:
+          type: object
+          properties:
+            markets:
+              type: object
+            opportunities:
+              type: object
+            funding:
+              type: object
+            signals:
+              type: object
+        venues:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              label:
+                type: string
+              status:
+                type: string
+                enum: [healthy, degraded, offline]
+              degraded_reason:
+                type: [string, "null"]
+              capabilities:
+                type: object
+                properties:
+                  spot:
+                    type: boolean
+                  perp:
+                    type: boolean
+                  tradfi:
+                    type: boolean
+
+    DeveloperOpportunityItem:
+      type: object
+      required: [route_id, symbol, domain, route_type, long_venue, short_venue, open_spread_pct, links]
+      properties:
+        route_id:
+          type: string
+        symbol:
+          type: string
+        domain:
+          type: string
+          enum: [crypto, tradfi]
+        route_type:
+          type: string
+        long_venue:
+          type: string
+        short_venue:
+          type: string
+        open_spread_pct:
+          type: [number, "null"]
+        close_spread_pct:
+          type: [number, "null"]
+        net_funding_pct:
+          type: [number, "null"]
+        signal_tier:
+          type: [string, "null"]
+        signal_tags:
+          type: array
+          items:
+            type: string
+        volume_24h_usd:
+          type: [number, "null"]
+        open_interest_usd:
+          type: [number, "null"]
+        source_timestamp_ms:
+          type: [integer, "null"]
+        links:
+          $ref: "#/components/schemas/RouteLinks"
+
+    DeveloperOpportunitiesResponse:
+      type: object
+      required: [source, refresh_on_request, scope, generated_at_ms, total, items]
+      properties:
+        source:
+          type: string
+        refresh_on_request:
+          type: boolean
+        scope:
+          type: string
+          enum: [top200, full]
+        generated_at_ms:
+          type: [integer, "null"]
+        expires_at_ms:
+          type: [integer, "null"]
+        total:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeveloperOpportunityItem"
+
+    DeveloperFundingPairItem:
+      type: object
+      required: [symbol, domain, route_type, long_venue, short_venue, links]
+      properties:
+        symbol:
+          type: string
+        domain:
+          type: string
+        route_type:
+          type: string
+        long_venue:
+          type: string
+        short_venue:
+          type: string
+        long_rate_pct:
+          type: [number, "null"]
+        short_rate_pct:
+          type: [number, "null"]
+        long_interval_hours:
+          type: [number, "null"]
+        short_interval_hours:
+          type: [number, "null"]
+        net_rate_pct_8h:
+          type: [number, "null"]
+        annualized_pct:
+          type: [number, "null"]
+        next_settlement_ms:
+          type: [integer, "null"]
+        countdown_seconds:
+          type: [integer, "null"]
+        open_spread_pct:
+          type: [number, "null"]
+        signal_tier:
+          type: [string, "null"]
+        signal_tags:
+          type: array
+          items:
+            type: string
+        observed_at_ms:
+          type: [integer, "null"]
+        links:
+          $ref: "#/components/schemas/RouteLinks"
+
+    DeveloperExtremeFundingItem:
+      type: object
+      required: [symbol, domain, venue]
+      properties:
+        symbol:
+          type: string
+        domain:
+          type: string
+        venue:
+          type: string
+        funding_rate_pct:
+          type: [number, "null"]
+        interval_hours:
+          type: [number, "null"]
+        annualized_pct:
+          type: [number, "null"]
+        next_settlement_ms:
+          type: [integer, "null"]
+        countdown_seconds:
+          type: [integer, "null"]
+        signal_tier:
+          type: [string, "null"]
+        signal_tags:
+          type: array
+          items:
+            type: string
+        volume_24h_usd:
+          type: [number, "null"]
+        observed_at_ms:
+          type: [integer, "null"]
+
+    DeveloperFundingResponse:
+      type: object
+      required: [source, refresh_on_request, scope, generated_at_ms, total, pair_items, extreme_rates]
+      properties:
+        source:
+          type: string
+        refresh_on_request:
+          type: boolean
+        scope:
+          type: string
+          enum: [top200, full]
+        generated_at_ms:
+          type: [integer, "null"]
+        expires_at_ms:
+          type: [integer, "null"]
+        total:
+          type: integer
+        pair_items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeveloperFundingPairItem"
+        extreme_rates:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeveloperExtremeFundingItem"
+
+    RiskIntelSection:
+      type: object
+      required: [available, items]
+      properties:
+        available:
+          type: boolean
+        updated_at_ms:
+          type: [integer, "null"]
+        missing_reason:
+          type: [string, "null"]
+        unavailable_venues:
+          type: array
+          items:
+            type: string
+        suspended_count:
+          type: [integer, "null"]
+        quota_disclaimer:
+          type: [string, "null"]
+        items:
+          type: array
+          items:
+            type: object
+
+    DeveloperRiskIntelItem:
+      type: object
+      required: [asset, announcements, transfer_status, lending, links]
+      properties:
+        asset:
+          type: string
+        announcements:
+          $ref: "#/components/schemas/RiskIntelSection"
+        transfer_status:
+          $ref: "#/components/schemas/RiskIntelSection"
+        lending:
+          $ref: "#/components/schemas/RiskIntelSection"
+        links:
+          type: object
+          required: [details, monitor]
+          properties:
+            details:
+              type: string
+              format: uri
+            monitor:
+              type: string
+              format: uri
+
+    DeveloperRiskIntelResponse:
+      type: object
+      required: [source, refresh_on_request, generated_at_ms, disclaimers, items]
+      properties:
+        source:
+          type: string
+        refresh_on_request:
+          type: boolean
+        generated_at_ms:
+          type: integer
+        disclaimers:
+          type: array
+          items:
+            type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeveloperRiskIntelItem"
+
+    SettledWindow:
+      type: object
+      required: [net_funding_pct, reason]
+      properties:
+        net_funding_pct:
+          type: [number, "null"]
+        reason:
+          type: [string, "null"]
+
+    DeveloperRouteItem:
+      type: object
+      required: [route_id, symbol, domain, route_type, legs, open_spread_pct, settled_funding, amounts, links]
+      properties:
+        route_id:
+          type: string
+        symbol:
+          type: string
+        domain:
+          type: string
+          enum: [crypto, tradfi]
+        route_type:
+          type: string
+        legs:
+          type: object
+          required: [long, short]
+          properties:
+            long:
+              type: object
+            short:
+              type: object
+        open_spread_pct:
+          type: [number, "null"]
+        close_spread_pct:
+          type: [number, "null"]
+        net_funding_pct:
+          type: [number, "null"]
+        executable_edge_pct:
+          type: [number, "null"]
+        risk_adjusted_net_edge_pct:
+          type: [number, "null"]
+        formula_version:
+          type: [string, "null"]
+        source_timestamp_ms:
+          type: [integer, "null"]
+        freshness:
+          type: [string, "null"]
+        settled_funding:
+          type: object
+          properties:
+            "1d":
+              $ref: "#/components/schemas/SettledWindow"
+            "3d":
+              $ref: "#/components/schemas/SettledWindow"
+            "7d":
+              $ref: "#/components/schemas/SettledWindow"
+        amounts:
+          type: object
+          description: Per-leg OI, 24h volume, and risk-limit metrics (`null` when unavailable).
+          properties:
+            long:
+              type: object
+            short:
+              type: object
+        links:
+          $ref: "#/components/schemas/RouteLinks"
+
+    DeveloperRoutesResponse:
+      type: object
+      required: [complete, total, offset, limit, snapshot_id, scope, items]
+      properties:
+        complete:
+          type: boolean
+        reason:
+          type: [string, "null"]
+        total:
+          type: integer
+        offset:
+          type: integer
+        limit:
+          type: integer
+        next_offset:
+          type: [integer, "null"]
+        updated_at_ms:
+          type: [integer, "null"]
+        snapshot_id:
+          type: string
+        scope:
+          type: object
+          required: [asset, domain]
+          properties:
+            asset:
+              type: string
+            domain:
+              type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeveloperRouteItem"
+
+    DeveloperSettledFundingResponse:
+      type: object
+      required: [route_id, symbol, source, windows, links]
+      properties:
+        route_id:
+          type: string
+        symbol:
+          type: string
+        source:
+          type: string
+          example: official_shared_summaries
+        windows:
+          type: object
+          properties:
+            "1d":
+              $ref: "#/components/schemas/SettledWindow"
+            "3d":
+              $ref: "#/components/schemas/SettledWindow"
+            "7d":
+              $ref: "#/components/schemas/SettledWindow"
+        links:
+          $ref: "#/components/schemas/RouteLinks"
+
+    DeveloperRankingsResponse:
+      type: object
+      required: [window_days, basis, total, items]
+      properties:
+        generated_at_ms:
+          type: [integer, "null"]
+        scope:
+          type: [string, "null"]
+        source_complete:
+          type: [boolean, "null"]
+        candidate_count:
+          type: [integer, "null"]
+        evaluated_count:
+          type: [integer, "null"]
+        unavailable_count:
+          type: [integer, "null"]
+        quote_scope:
+          type: [string, "null"]
+        gap_reasons:
+          type: [array, "null"]
+          items:
+            type: string
+        reason:
+          type: [string, "null"]
+        window_days:
+          type: integer
+          enum: [1, 3]
+        basis:
+          type: string
+          example: retained_samples_price_spread
+        total:
+          type: integer
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              route_id:
+                type: string
+              symbol:
+                type: string
+              long_venue:
+                type: string
+              short_venue:
+                type: string
+              long_market_type:
+                type: string
+              short_market_type:
+                type: string
+              entry_at_ms:
+                type: [integer, "null"]
+              exit_at_ms:
+                type: [integer, "null"]
+              holding_hours:
+                type: [number, "null"]
+              spread_profit_pct:
+                type: [number, "null"]
+              point_count:
+                type: [integer, "null"]
+              gap_count:
+                type: [integer, "null"]
+              formula_version:
+                type: [string, "null"]
+
+    DeveloperStatusResponse:
+      type: object
+      required: [crypto, tradfi, source, refresh_on_request]
+      properties:
+        crypto:
+          type: object
+          properties:
+            available:
+              type: boolean
+            complete:
+              type: boolean
+            generated_at_ms:
+              type: [integer, "null"]
+            valid_until_ms:
+              type: [integer, "null"]
+        tradfi:
+          type: object
+          properties:
+            available:
+              type: boolean
+            complete:
+              type: boolean
+            observed_at_ms:
+              type: [integer, "null"]
+        source:
+          type: string
+          example: completed_shared_snapshots
+        refresh_on_request:
+          type: boolean
+          example: false
