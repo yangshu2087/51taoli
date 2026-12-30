@@ -1,6 +1,6 @@
 # 51taoli 使用指南
 
-[官网](https://51taoli.com) · [GitHub 首页](../README.md) · [关键词搜索](SEARCH.md) · [English](../README.en.md)（最近校对：2026-12-09）
+[官网](https://51taoli.com) · [47 家交易所](https://51taoli.com/exchanges) · [GitHub 首页](../README.md) · [关键词搜索](SEARCH.md) · [English](../README.en.md)（最近校对：2026-12-30）
 
 ## 第一次来
 
@@ -13,35 +13,35 @@
 
 | 看什么 | 直接阅读 |
 | --- | --- |
-| 跨所行情、开差与信号 | [行情指南](MARKETS.md) |
+| 主榜行情、47 家交易所分类与路线信号 | [主榜与 47 所指南](MARKETS.md) |
 | 七类路线、进入退出报价和公式 | [核心概念](CONCEPTS.md) |
 | 原始周期、下次结算和净资金费 | [资金费](FUNDING.md) |
-| BTC/ETH、金银比、自由组合 | [双币](DUAL.md) |
-| 趋势、自动优选、条件回测、成本 | [历史与回测](HISTORY-AND-BACKTEST.md) |
-| 条件、通知和没收到提醒 | [监控](MONITORING.md) |
-| 公告、充提和借贷 | [资讯](INFORMATION.md) |
+| 历史曲线、20 档滑点试算与历史榜单 | [历史与滑点试算](HISTORY-AND-BACKTEST.md) |
+| 条件、通知额度（Starter 25 / Pro 200）与排查 | [监控](MONITORING.md) |
+| 交易所公告与跨所充提状态 | [资讯](INFORMATION.md) |
 | 股票代币、股票合约与传统证券 | [TradFi/RWA](TRADFI.md) |
-| 自己的节点、安装与路线带入 | [个人交易端](TRADER.md) |
-| 套餐、兑换码、账单与邀请 | [订阅与账户](SUBSCRIPTION.md) |
+| 个人交易端、15 所一键带入与分波段接入 | [个人交易端](TRADER.md) |
+| Free / Starter / Pro 套餐、兑换码与合作返佣 | [订阅与账户](SUBSCRIPTION.md) |
 | 自然语言问答、群内互动与命令 | [Telegram](TELEGRAM.md) |
 
 ## 官网分步图文
 
-无需登录；每篇都有操作步骤、相关问题和功能入口。
+无需登录；每篇都有操作步骤、相关问题和功能入口（[全部手册](https://51taoli.com/guides/)）：
 
-- [跨交易所套利怎么看价差？](https://51taoli.com/community/guides/cross-exchange-arbitrage?utm_source=github)
-- [开差和清差有什么区别？](https://51taoli.com/community/guides/opening-closing-spread?utm_source=github)
-- [资金费 1 小时和 8 小时怎么比较？](https://51taoli.com/community/guides/funding-rates?utm_source=github)
-- [BTC/ETH 双币怎么看？](https://51taoli.com/community/guides/btc-eth-ratio?utm_source=github)
-- [怎么创建监控？](https://51taoli.com/community/guides/create-monitor?utm_source=github)
-- [监控为什么没有提醒？](https://51taoli.com/community/guides/monitor-notifications?utm_source=github)
-- [如何查看公告、充提与借贷？](https://51taoli.com/community/guides/exchange-information?utm_source=github)
-- [行情显示和筛选怎么设置？](https://51taoli.com/community/guides/market-display-settings?utm_source=github)
-- [订阅、兑换和账户怎么用？](https://51taoli.com/community/guides/subscription-and-account?utm_source=github)
-- [邀请和积分在哪里看？](https://51taoli.com/community/guides/referrals-and-points?utm_source=github)
-- [交易端要买域名吗，怎么安装？](https://51taoli.com/community/guides/trader-installation?utm_source=github)
-- [安装后怎么连接交易节点？](https://51taoli.com/community/guides/connect-trading-node?utm_source=github)
-- [股票代币和股票合约有什么区别？](https://51taoli.com/community/guides/tokenized-stocks-and-perpetuals?utm_source=github)
+- [按资产找到一条套利路线](https://51taoli.com/guides/cross-exchange-arbitrage/?utm_source=github)
+- [看开差／清差，再做 20 档滑点试算](https://51taoli.com/guides/opening-closing-spread/?utm_source=github)
+- [对照下一期预估与历史资金费结算](https://51taoli.com/guides/funding-rates/?utm_source=github)
+- [理解官方指数偏离与双币功能调整说明](https://51taoli.com/guides/btc-eth-ratio/?utm_source=github)
+- [从当前路线，一步带入监控](https://51taoli.com/guides/create-monitor/?utm_source=github)
+- [监控已开启，为什么还没提醒？](https://51taoli.com/guides/monitor-notifications/?utm_source=github)
+- [关注公告、充提与风控变化](https://51taoli.com/guides/exchange-information/?utm_source=github)
+- [定制自己的 47 所看盘视图](https://51taoli.com/guides/market-display-settings/?utm_source=github)
+- [查权益、付款与通知额度](https://51taoli.com/guides/subscription-and-account/?utm_source=github)
+- [分享邀请链接，查看推广与积分记录](https://51taoli.com/guides/referrals-and-points/?utm_source=github)
+- [在自己的服务器 6 步安装交易端](https://51taoli.com/guides/trader-installation/?utm_source=github)
+- [接入个人节点，把 15 所行情路线一键带过去](https://51taoli.com/guides/connect-trading-node/?utm_source=github)
+- [股票代币和股票合约有什么区别？](https://51taoli.com/guides/tokenized-stocks-and-perpetuals/?utm_source=github)
+- [用免费 AI MCP 与 3 路 RSS 搭建自动化套利助理](https://51taoli.com/guides/ai-mcp-and-rss-automation/?utm_source=github)
 
 ## 查一个词或一个入口
 

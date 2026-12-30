@@ -5,6 +5,7 @@
 | 中文 | English / 缩写 | 一句话理解 |
 | --- | --- | --- |
 | 51套利 | 51taoli / 51TaoLi | 本项目的中文常用称呼 |
+| 47 家交易所分级 | T1–T5 Venue Tiers | 行情端覆盖的 47 所（45 合约 + 31 现货）按核心度与类型分为 T1–T5 五级 |
 | 套利路线 | Arbitrage route | 指定产品、交易所和多空方向的两条腿 |
 | 跨交易所 | Cross-exchange | 两条腿来自不同交易所 |
 | 做多腿 | Long leg | 路线中的第一条腿 |
@@ -18,22 +19,19 @@
 | 清差 | Closing cost spread | 多腿 bid 与空腿 ask 的对称百分比差，保留正负号 |
 | 期现基差 | Spot-futures basis | 现货与合约的价格关系 |
 | 资金费率 | Funding rate | 永续多空之间按规则结算的费率 |
-| 原始周期 | Native funding interval | 交易所本来的结算间隔 |
+| 原始周期 | Native funding interval | 交易所本来的结算间隔（如 1h / 4h / 8h） |
 | 净资金费 | Net funding | 按腿的方向与结算口径合并的资金费 |
-| 简单年化 | Simple annualized estimate | 当前费率按周期外推，不是复利 APY |
+| 简单年化 | Simple annualized estimate | 当前费率按周期单利外推，不是复利 APY |
 | 持仓量 | Open interest / OI | 尚未平仓合约的规模指标 |
 | 标记价 | Mark price | 交易所用于相关风险计算的参考价格 |
 | 指数价 | Index price | 交易所公布的指数参考值 |
 | 指数偏离 | Mark-index deviation | 标记价相对指数价的百分比偏离 |
-| 双币 | Dual-asset comparison | 两种资产的相对价格研究；不是“双币理财”产品 |
-| 开比 / 清比 | Opening / Closing ratio | 双币 A/B 按进入/退出报价得到的比值 |
-| 回测 | Backtest | 用历史与指定条件计算，不是实盘账单 |
-| 滑点 | Slippage | 实际成交价相对参考价的差异 |
+| 20 档滑点试算 | 20-level slippage simulation | 按目标下单金额逐档模拟双腿吃单均价与基础费率后的净空间（免登录免费开放） |
+| 滑点 | Slippage | 实际吃单均价相对盘口参考价的差异 |
 | 盘口深度 | Order-book depth | 不同价格档位可见的挂单数量 |
-| 监控 | Monitor / Alert | 按条件观察并提醒，不自动交易 |
-| 充提 | Deposit / Withdrawal status | 交易所币种与网络的充值、提现状态 |
-| 借贷 | Lending / Borrowing | 借入成本或出借信息 |
-| 个人交易端 | Self-hosted trading terminal | 运行在自己服务器上的独立节点 |
-| 暂无 | Unavailable / Missing | 缺少当前可用事实，不代表零 |
+| 监控 | Monitor / Alert | 按条件观察并推送提醒，不自动交易（Starter 25 条 / Pro 200 条） |
+| 充提 | Deposit / Withdrawal status | 交易所币种与网络的充值、提现开关状态 |
+| 个人交易端 | Self-hosted trading terminal | 运行在自己服务器上的独立节点（当前支持 15 所一键带入） |
+| 暂无 | Unavailable / Missing (`null`) | 缺少当前可用事实，绝不代表零 |
 
-详细计算以[核心概念](CONCEPTS.md)、[资金费](FUNDING.md)和[双币](DUAL.md)为准。
+详细计算以[核心概念](CONCEPTS.md)、[资金费](FUNDING.md)和[历史与 20 档滑点试算](HISTORY-AND-BACKTEST.md)为准。

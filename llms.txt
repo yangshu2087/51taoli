@@ -1,36 +1,39 @@
 # 51taoli (51套利)
 
-> Cross-exchange crypto & TradFi/RWA arbitrage intelligence, native-interval funding rates, V2 strong spread signals, and asset risk intelligence. Strictly read-only research & monitoring — never executes orders and never touches exchange private keys.
+> Cross-exchange crypto & TradFi/RWA arbitrage intelligence across 47 exchanges (45 perp + 31 spot, T1–T5), native-interval funding rates, V2 strong spread signals, 20-level orderbook slippage simulation, and asset risk intelligence. Strictly read-only research & monitoring — never executes orders and never touches exchange private keys.
 
 ## Quick Connect for AI Agents (Remote Streamable HTTP MCP)
 
-- Free Public MCP (no key, no sign-up, Top 200 & V2 summaries, no artificial delay): `https://mcp.51taoli.com/mcp`
-- Paid Professional MCP (Starter / Pro `Authorization: Bearer <YOUR_KEY>`): `https://api.51taoli.com/developer/mcp`
+- Free Public MCP (no key, no sign-up, 3 tools, Top 200 & V2 summaries, no artificial delay): `https://mcp.51taoli.com/mcp`
+- Paid Professional MCP (Starter / Pro `Authorization: Bearer <YOUR_KEY>`, 8 tools): `https://api.51taoli.com/developer/mcp`
+- Web Live Desk: `https://51taoli.com`
+- Unified 47-Exchange Directory (`/go/<id>` official & partner rebate sync): `https://51taoli.com/exchanges`
 - Web MCP & API Hub: `https://51taoli.com/mcp-api`
 - Pricing & Unified Subscription: `https://51taoli.com/subscription`
 
 ### Free MCP Tools (`https://mcp.51taoli.com/mcp`)
-- `get_data_status`: Check snapshot freshness and venue health across all 4 public snapshots (`markets`, `opportunities`, `funding`, `signals`).
+- `get_data_status`: Check snapshot freshness and 47-venue health across all 4 public snapshots (`markets`, `opportunities`, `funding`, `signals`).
 - `scan_top_opportunities`: Scan Top 200 cross-exchange spread opportunities and optional V2 strong signals. Params: `symbol`, `venue`, `long_venue`, `short_venue`, `domain` (`all|crypto|tradfi`), `route_type`, `min_spread_pct`, `include_signals`, `limit` (1–50).
 - `scan_funding_arbitrage`: Scan extreme cross-exchange funding pairs or single-venue rates with native intervals preserved. Params: `symbol`, `venue`, `domain`, `view` (`pairs|single`), `min_net_rate_pct`, `limit` (1–50).
 
 ### Paid MCP Tools (`https://api.51taoli.com/developer/mcp`)
-- `get_data_status`: Check shared crypto and TradFi snapshot clocks (`refresh_on_request: false`).
-- `scan_top_opportunities`: Scan V2 strong spread signals (`scope: top200` on Starter; `scope: full` on Pro).
-- `scan_funding_arbitrage`: Scan funding arbitrage pairs & extreme rates (`scope: top200` on Starter; `scope: full` on Pro).
-- `search_routes`: Exact-asset routes across 3,000+ assets (parameter is `asset`, NOT `symbol`).
-- `get_route`: Read one exact route (`asset` + `route_id`) including amounts (OI / volume) and settled funding.
-- `get_settled_funding`: Official 1d / 3d / 7d net settled funding for an exact route (`asset` + `route_id`).
-- `get_history_rankings`: Pro-only completed 1d or 3d historical spread rankings (`days: 1 | 3`). Hindsight only, not a trade signal.
-- `get_asset_risk_intel`: Official exchange announcements, deposit/withdrawal suspension status, and margin lending reference rates/public capacity (`asset` on Starter; `assets` 1–10 batch on Pro).
+- `get_data_status`: Check shared snapshot clocks and 47-venue health without recomputation.
+- `scan_top_opportunities`: Scan opening spread opportunities (`scope: top200`, `limit<=50` on Starter; `scope: full`, `limit<=100` on Pro).
+- `scan_funding_arbitrage`: Scan funding arbitrage pairs & single-venue extreme rates (`scope: top200`, `limit<=50` on Starter; `scope: full`, `limit<=100` on Pro).
+- `search_routes`: Search exact-asset routes from full-market snapshots (parameter is `asset`, NOT `symbol`; supports opaque `cursor` pagination).
+- `get_route`: Read one exact route (`asset` + `route_id`) including leg quotes and settled funding.
+- `get_settled_funding`: Official 1d / 3d / 7d cumulative net settled funding for an exact route (`asset` + `route_id`). Null is never zero.
+- `get_history_rankings`: Pro-only completed 1d or 3d historical spread rankings (`window: "1d" | "3d"`, `limit` 1–100). Hindsight only, not a trade signal.
+- `get_asset_risk_intel`: Official exchange announcements and deposit/withdrawal transfer status (`asset` on Starter; `assets` up to 20 batch on Pro). Note: lending collection is disabled in V2 Phase 1 and explicitly returns `lending: { available: false, reason: "lending_collection_disabled_v2_phase1" }`.
 
-## Free Public REST API (`https://mcp.51taoli.com`, No Key, CORS, ETag)
+## Free Public REST APIs (No Key, CORS, ETag)
 - `GET https://mcp.51taoli.com/v1/opportunities` — Top cross-exchange spreads (`symbol`, `venue`, `long_venue`, `short_venue`, `domain`, `route_type`, `min_spread_pct`, `sort`, `limit`).
 - `GET https://mcp.51taoli.com/v1/funding` — Native-interval funding arbitrage (`view=pairs|single`, `symbol`, `venue`, `domain`, `min_net_rate_pct`, `sort`, `limit`).
 - `GET https://mcp.51taoli.com/v1/signals` — V2 strong signals & compact risk highlights (`category=all|spread|funding|risk`, `symbol`, `venue`, `limit`).
-- `GET https://mcp.51taoli.com/v1/status` — Snapshot clocks and venue health.
+- `GET https://mcp.51taoli.com/v1/status` — Snapshot clocks and 47-venue health.
+- `GET https://api.51taoli.com/v2/public/exchanges` — Full 47-exchange directory (45 perp + 31 spot, T1–T5 tiers, 15 trader-import-supported venues, base taker fees, `/go/<id>` official/partner rebate sync metadata).
 
-## Free Channelized RSS 2.0 Feeds (Edge-Cached 30–60s)
+## Free Channelized RSS 2.0 Feeds (Edge-Cached 30–60s, optional `?exchange=` / `?venue=` filter)
 - V2 Strong Signals: `https://mcp.51taoli.com/rss/signals.xml`
 - Extreme Funding Rates: `https://mcp.51taoli.com/rss/funding.xml`
 - Core Risk Summary: `https://mcp.51taoli.com/rss/risk.xml`
@@ -38,29 +41,33 @@
 ## Paid Developer REST API (`https://api.51taoli.com`, Bearer Auth)
 - `GET /developer/v1/opportunities` — Mirrors `scan_top_opportunities`.
 - `GET /developer/v1/funding` — Mirrors `scan_funding_arbitrage`.
-- `GET /developer/v1/risk-intel` — Mirrors `get_asset_risk_intel` (`asset` or `assets`, `venue`, `announcement_limit`).
-- `GET /developer/v1/routes` — Exact-asset routes (`asset` required, NOT `symbol`).
+- `GET /developer/v1/risk-intel` — Mirrors `get_asset_risk_intel` (`asset` on Starter, `assets` up to 20 on Pro, `venue`).
+- `GET /developer/v1/routes` — Full-market routes (`asset`, `domain`, `long_venue`, `short_venue`, `sort`, `limit` 1–200).
+- `GET /developer/v2/routes` — Drift-free cursor-paginated full-market routes (`asset`, `domain`, `long_venue`, `short_venue`, `sort`, `limit` 1–100, `cursor`).
 - `GET /developer/v1/route` — Single exact route (`asset`, `route_id`).
 - `GET /developer/v1/settled-funding` — Official 1/3/7d settled funding (`asset`, `route_id`).
-- `GET /developer/v1/rankings` — Completed 1/3d historical rankings (`days=1|3`, Pro only).
-- `GET /developer/v1/status` — Shared snapshot status.
+- `GET /developer/v1/rankings` — Completed 1d/3d historical rankings (`window=1d|3d`, `limit` 1–100, Pro only).
+- `GET /developer/v1/status` — Shared snapshot status & 47-venue health.
 
 ## Deep Links Back to 51taoli.com
-Every opportunity / route response returns absolute URLs under `links`:
-- `details`: `https://51taoli.com/opportunities/<symbol>?...`
-- `calculator`: `https://51taoli.com/calculator?...`
-- `monitor`: `https://51taoli.com/monitor?kind=route_opportunity&...` (pre-fills alert form only; requires user confirmation; read-only MCP never creates alerts automatically).
+Every Free Edge (`https://mcp.51taoli.com`) opportunity, funding, and signal response returns canonical absolute URLs under `links`:
+- `details`: `https://51taoli.com/arbitrage/?slug=...` (route detail workbench with history charts and free 20-level orderbook slippage simulation; single-venue funding links to `/funding?...`; risk items link to `/?drawer=announcements` or `/?drawer=transfers`).
+- `monitor`: `https://51taoli.com/monitor?kind=route_opportunity&create=1&...` (pre-fills alert form only; requires user confirmation; read-only MCP never creates alerts automatically).
+
+## Exchange Coverage & Execution Layering
+- Market Intelligence (Web / API / MCP): 47 exchanges (45 perp + 31 spot) across T1 (7), T2 (9), T3 (16), T4 (13), and T5 (2).
+- Personal Trading Terminal (`51taoli-trader`): Currently supports one-click route import for 15 exchanges (T1: Binance, OKX, Bybit, Bitget, Gate, Hyperliquid, Aster; T2: HTX, Kraken, Backpack, KuCoin, Nado, Arcus, Lighter, MEXC). Remaining venues are read-only market monitoring venues planned for staged onboarding.
+- Unified 47-Exchange Directory (`/exchanges` & `/go/<id>`): Automatically syncs official links and latest partner rebate details; exact rebate terms are subject to exchange confirmation and live page display.
 
 ## Plans & Quotas (Unified Web + Alerts + MCP/API)
-- Free ($0): No-key edge MCP/REST/RSS, Top 200 & V2 summaries, edge fair-use rate limit.
-- Starter ($19/mo, $199/yr): 20 req/min · 1,500 req/UTC day (personal cap), full-market exact routes, 1/3/7d settled funding, single-asset risk intel, 10 monitors, 2 targets (Telegram `@taoli51_bot` DM & daily digest + Lark).
-- Pro ($99/mo, $999/yr): 60 req/min · 15,000 req/UTC day (personal cap), full-market scanning, historical rankings, batch risk intel (up to 10 assets), 100 monitors, 5 targets.
-- Commercial Redistribution ($299+/mo): Required for republishing 51taoli market data, snapshots, or feeds in third-party apps/bots/services (`https://51taoli.com/subscription#commercial`).
+- Free ($0 · Forever): 47-exchange live spread & funding desks, no-login 20-level orderbook slippage simulation, 15-venue trader launch, no-key 3-tool MCP / REST / 3 RSS feeds, public `/v2/public/exchanges`, edge fair-use rate limit.
+- Starter ($19/mo, $199/yr): 25 real-time monitors, Telegram `@taoli51_bot` + 3 Lark/Feishu channels, paid 7-tool MCP & Developer API incl. `/developer/v2/routes` cursor pagination (20 req/min · 1,500 req/UTC day personal cap), full-market exact routes, 1/3/7d settled funding, single-asset risk intel, 1:1 paid points.
+- Pro ($99/mo, $999/yr): 200 real-time monitors, Telegram `@taoli51_bot` + 8 Lark/Feishu channels, paid 8-tool MCP & Developer API (60 req/min · 15,000 req/UTC day personal cap), full-market scanning (`scope=full`, `limit<=100`), 1d/3d historical rankings, batch risk intel (up to 20 assets), 1:1 paid points, yearly plan gifts 10 Starter 1-month redeem codes.
 
 ## Mandatory Agent Interpretation Rules
 1. Always call `get_data_status` or check `generated_at_ms` / `expires_at_ms` before recommending action. If an endpoint returns HTTP 503, report data unavailable and do not invent numbers.
 2. Missing (`null` / `N/A`) is NOT zero — never interpret missing funding, fees, announcements, or transfer status as zero risk or zero cost.
-3. Public margin borrowable capacity does NOT represent personal account borrowable quota.
+3. Lending collection is disabled in V2 Phase 1 (`lending.available: false`); never assume zero borrow cost or unlimited borrow availability.
 4. Preserve native funding settlement intervals (`1h` / `4h` / `8h`) rather than comparing raw percentages across different intervals.
 5. Strictly read-only: never claim to execute trades or automatically create monitors.
 
