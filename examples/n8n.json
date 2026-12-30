@@ -214,6 +214,6 @@
   },
   "meta": {
     "templateCredsSetupCompleted": false,
-    "notes": "MIT-licensed example template for personal/internal automation. Commercial redistribution of 51taoli feeds requires a separate commercial license ($299+/mo): https://51taoli.com/subscription#commercial"
+    "notes": "MIT-licensed example template for personal/internal automation. Commercial redistribution of 51taoli feeds or market data requires separate authorization."
   }
 }

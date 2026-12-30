@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""51taoli Read-Only Market Intelligence API example (Free Edge & Paid Developer).
+"""51taoli Read-Only Market Intelligence API example (Free Edge, Public Directory & Paid Developer).
 
 License: MIT (example code only).
 Data Notice: This MIT license covers this sample script only and does NOT grant
 commercial redistribution rights for 51taoli market data, snapshots, or feeds.
-Commercial licensing ($299+/mo): https://51taoli.com/subscription#commercial
 
 Usage:
-  # Free Edge Layer (no API key required)
+  # Free Edge & Public Directory (no API key required)
   python3 examples/query.py --endpoint opportunities --limit 5
   python3 examples/query.py --endpoint funding --limit 5
   python3 examples/query.py --endpoint signals --limit 5
   python3 examples/query.py --endpoint status
+  python3 examples/query.py --endpoint exchanges
 
   # Paid Developer Layer (Starter / Pro; set TAOLI_API_KEY in environment)
   export TAOLI_API_KEY="td1.<account_id>.<secret>"
@@ -19,6 +19,7 @@ Usage:
   python3 examples/query.py --mode paid --endpoint risk-intel --asset BTC
   python3 examples/query.py --mode paid --endpoint opportunities --scope top200 --limit 5
   python3 examples/query.py --mode paid --endpoint funding --limit 5
+  python3 examples/query.py --mode paid --endpoint rankings --window 3d --limit 10
 """
 from __future__ import annotations
 
@@ -37,8 +38,11 @@ PAID_BASE_URL = os.environ.get("TAOLI_PAID_BASE_URL", "https://api.51taoli.com")
 def build_request(args: argparse.Namespace) -> tuple[str, dict[str, str]]:
     headers = {
         "Accept": "application/json",
-        "User-Agent": "51taoli-public-example-python/1.0",
+        "User-Agent": "51taoli-public-example-python/2.0",
     }
+
+    if args.endpoint == "exchanges":
+        return f"{PAID_BASE_URL}/v2/public/exchanges", headers
 
     if args.mode == "free":
         if args.endpoint == "opportunities":
@@ -80,19 +84,25 @@ def build_request(args: argparse.Namespace) -> tuple[str, dict[str, str]]:
     headers["Authorization"] = f"Bearer {api_key}"
 
     if args.endpoint == "routes":
-        if not args.asset:
-            raise SystemExit("--asset is required for --endpoint routes (parameter name is `asset`).")
-        params = {"asset": args.asset, "limit": min(args.limit, 20)}
-        return f"{PAID_BASE_URL}/developer/v1/routes?{urlencode(params)}", headers
+        params: dict[str, object] = {"limit": min(args.limit, 100)}
+        if args.asset:
+            params["asset"] = args.asset
+        if args.cursor:
+            params["cursor"] = args.cursor
+        return f"{PAID_BASE_URL}/developer/v2/routes?{urlencode(params)}", headers
 
     if args.endpoint == "opportunities":
         params = {"scope": args.scope, "limit": args.limit}
+        if args.asset:
+            params["symbol"] = args.asset
         if args.venue:
             params["venue"] = args.venue
         return f"{PAID_BASE_URL}/developer/v1/opportunities?{urlencode(params)}", headers
 
     if args.endpoint == "funding":
         params = {"scope": args.scope, "limit": args.limit}
+        if args.asset:
+            params["symbol"] = args.asset
         if args.venue:
             params["venue"] = args.venue
         return f"{PAID_BASE_URL}/developer/v1/funding?{urlencode(params)}", headers
@@ -106,7 +116,7 @@ def build_request(args: argparse.Namespace) -> tuple[str, dict[str, str]]:
         return f"{PAID_BASE_URL}/developer/v1/risk-intel?{urlencode(params)}", headers
 
     if args.endpoint == "rankings":
-        params = {"days": args.days, "limit": min(args.limit, 20)}
+        params = {"window": args.window, "limit": min(args.limit, 100)}
         return f"{PAID_BASE_URL}/developer/v1/rankings?{urlencode(params)}", headers
 
     if args.endpoint == "status":
@@ -126,7 +136,7 @@ def fetch_json(url: str, headers: dict[str, str], timeout: float = 10.0) -> dict
         hints = {
             401: "Check TAOLI_API_KEY (missing, malformed, expired, or revoked).",
             403: "Check your Starter/Pro subscription tier for this endpoint or scope.",
-            409: "Snapshot rotated during pagination; restart from offset=0.",
+            409: "Cursor snapshot expired; restart pagination from page 1.",
             429: f"Rate or UTC daily limit reached. Retry-After: {retry_after or 'see headers'}s.",
             503: "Snapshot unavailable or service circuit protection active; retry shortly.",
         }
@@ -139,7 +149,7 @@ def fetch_json(url: str, headers: dict[str, str], timeout: float = 10.0) -> dict
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="51taoli Read-Only API example (Free & Paid).")
+    parser = argparse.ArgumentParser(description="51taoli Read-Only API example (Free, Public & Paid).")
     parser.add_argument(
         "--mode",
         choices=("free", "paid"),
@@ -148,13 +158,14 @@ def main() -> None:
     )
     parser.add_argument(
         "--endpoint",
-        choices=("opportunities", "funding", "signals", "status", "routes", "risk-intel", "rankings"),
+        choices=("opportunities", "funding", "signals", "status", "exchanges", "routes", "risk-intel", "rankings"),
         default="opportunities",
     )
-    parser.add_argument("--asset", default="", help="Asset symbol (e.g. BTC). Required for routes/risk-intel.")
+    parser.add_argument("--asset", default="", help="Asset symbol (e.g. BTC). Required for risk-intel.")
     parser.add_argument("--venue", default="", help="Optional exchange filter (e.g. binance).")
     parser.add_argument("--scope", choices=("top200", "full"), default="top200", help="Paid scan scope (`full` requires Pro).")
-    parser.add_argument("--days", type=int, choices=(1, 3), default=1, help="Window for paid rankings (1 or 3).")
+    parser.add_argument("--window", choices=("1d", "3d"), default="3d", help="Window for Pro historical rankings (1d or 3d).")
+    parser.add_argument("--cursor", default="", help="Opaque cursor for /developer/v2/routes pagination.")
     parser.add_argument("--limit", type=int, default=5, help="Result limit.")
     args = parser.parse_args()
 

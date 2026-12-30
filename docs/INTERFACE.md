@@ -1,65 +1,35 @@
 # 界面图鉴：看图找到功能
 
-[打开官网](https://51taoli.com) · [功能入口地图](PRODUCT-MAP.md)
+[打开官网](https://51taoli.com) · [47 家交易所](https://51taoli.com/exchanges) · [功能入口地图](PRODUCT-MAP.md)
 
-截图采于 **2026-12-02**。点击图片可放大；以下是实际页面，不是设计稿。动态数值用于说明位置，当前行情请回官网查看。
+> **版本提示：** 以下界面截图采于旧版生产环境，仅用于辅助说明主要功能区域与操作路径。现行 V2 官网已升级至 **47 家交易所（45 合约 + 31 现货，覆盖 T1–T5）**、免登录 **20 档盘口与吃单滑点试算**、**Starter 25 条（TG + 3 飞书）/ Pro 200 条（TG + 8 飞书）** 监控额度，并已下线旧双币、独立条件回测与独立网页借贷页面。最新界面与实时数据请以 [51taoli.com](https://51taoli.com) 为准。
 
-## 1. 首页：先找资产与路线
+## 1. 主榜：先找资产、跨所路线与历史榜单
 
-![首页资产概览与历史榜单](../assets/screenshots/opportunities.jpg)
+![主榜资产概览、历史榜单与跨交易所路线卡片](../assets/screenshots/opportunities.jpg)
 
-**左侧**找资产与路线类型，**右侧**看历史榜单和资产卡片，**行内入口**继续看详情、回测或监控。[从这里上手](USE-51TAOLI.md)
+在[首页主榜](https://51taoli.com)筛选资产、路线类型与交易所，直接对比两腿开差/清差，行内可展开 20 档滑点试算、查看路线详情、创建监控或对支持的 15 所一键带入交易端。[从这里上手](USE-51TAOLI.md)
 
-## 2. 行情：把两条腿放在一起
-
-![行情筛选与两腿表](../assets/screenshots/markets.jpg)
-
-**顶部**筛选资产和交易所，**上/下两行**分别做多/做空，**右侧**进入趋势与回测。表格可横向滚动。[字段说明](MARKETS.md)
-
-## 3. 资金费：方向、周期、下次结算
+## 2. 资金费：方向、原始周期与下次结算
 
 ![资金费组合与结算信息](../assets/screenshots/funding.jpg)
 
-分别看预计下期净收、哪条腿结算、原始周期和历史累计，避免把估算当到账。[资金费指南](FUNDING.md)
+在[资金费主榜](https://51taoli.com/funding)分别查看预计下期净收、参与结算的腿、原始结算周期（1h / 4h / 8h）与 1/3/7 天官方历史累计，避免把单期估算当作已到账收益。[资金费指南](FUNDING.md)
 
-## 4. 双币：从 A/B 到历史曲线
-
-![BTC ETH 开比清比与历史](../assets/screenshots/dual.jpg)
-
-先选产品，再看开比、清比和历史；两个不同资产的比值不是收益率。[双币指南](DUAL.md)
-
-## 5. 回测：结果拆开读
-
-![自动优选与历史计算结果](../assets/screenshots/backtest.jpg)
-
-左侧分开显示差价和资金费，右侧看曲线与入退场位置；“未扣成本”不是净利润。[历史与回测](HISTORY-AND-BACKTEST.md)
-
-## 6. 监控：对象条件与提醒方式
+## 3. 监控：对象条件与提醒方式
 
 <img src="../assets/screenshots/monitor-create.jpg" alt="监控创建表单，两步选择对象条件和提醒方式" width="800">
 
-从具体路线进入可以自动带入对象，再补充条件和提醒方式。[监控指南](MONITORING.md)
+从具体路线进入[监控中心](https://51taoli.com/monitor)可自动带入两腿对象，再补充阈值与 Telegram / 飞书渠道（Starter 25 条 / 3 飞书，Pro 200 条 / 8 飞书）。[监控指南](MONITORING.md)
 
-## 7. 资讯：公告与市场事件
+## 4. 资讯：交易所正式公告与跨所充提
 
 ![交易所正式公告列表](../assets/screenshots/information.jpg)
 
-按交易所、币种、类型找到事件，继续看详情与时间。[资讯指南](INFORMATION.md)
+在主榜抽屉（[公告](https://51taoli.com/?drawer=announcements) / [充提](https://51taoli.com/?drawer=transfers)）按交易所、币种与事件类型排查上币、下架、维护与停提风险，独立网页借贷行情页已下线。[资讯指南](INFORMATION.md)
 
-## 8. 借贷：原始利率与公开额度
-
-![借贷产品、原始利率与年化参考](../assets/screenshots/lending.jpg)
-
-借入成本和出借收益分开；小时、日、年利率也分开。公开额度不是个人额度。[借贷说明](INFORMATION.md)
-
-## 9. 订阅：版本与额度
-
-![Free Starter Pro 订阅方案](../assets/screenshots/subscription.png)
-
-先按研究和监控需求选择方案，再核对当前账单与权益。[订阅帮助](SUBSCRIPTION.md)
-
-## 10. 交易端：从路线到自己的节点
+## 5. 交易端：从行情路线到自己的节点
 
 ![官网交易端接入与安装常见问题](../assets/screenshots/trader-guide.jpg)
 
-行情端保存自己的 HTTPS 节点地址；带入后核对并保存暂停卡片，不直接下单。[交易端指南](TRADER.md)
+在[交易端接入页](https://51taoli.com/trading)保存自己的私有 HTTPS 节点地址；支持一键带入 **15 家交易所**（T1 7 所 + T2 8 所），带入后核对并保存为暂停卡片，不自动下单。[交易端指南](TRADER.md)

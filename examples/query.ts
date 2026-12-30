@@ -1,24 +1,25 @@
 /**
- * 51taoli Read-Only Market Intelligence API example (Free Edge & Paid Developer).
+ * 51taoli Read-Only Market Intelligence API example (Free Edge, Public Directory & Paid Developer).
  *
  * License: MIT (example code only).
  * Data Notice: This MIT license covers this sample script only and does NOT grant
  * commercial redistribution rights for 51taoli market data, snapshots, or feeds.
- * Commercial licensing ($299+/mo): https://51taoli.com/subscription#commercial
  *
  * Requirements: Node.js 20+ (built-in fetch) or Bun / Deno.
  *
  * Usage:
- *   # Free Edge Layer (no API key required)
+ *   # Free Edge & Public Directory (no API key required)
  *   npx tsx examples/query.ts opportunities --limit=5
  *   npx tsx examples/query.ts funding --limit=5
  *   npx tsx examples/query.ts signals --limit=5
  *   npx tsx examples/query.ts status
+ *   npx tsx examples/query.ts exchanges
  *
  *   # Paid Developer Layer (Starter / Pro)
  *   export TAOLI_API_KEY="td1.<account_id>.<secret>"
  *   npx tsx examples/query.ts routes --mode=paid --asset=BTC --limit=5
  *   npx tsx examples/query.ts risk-intel --mode=paid --asset=BTC
+ *   npx tsx examples/query.ts rankings --mode=paid --window=3d --limit=10
  */
 
 type Mode = "free" | "paid";
@@ -27,13 +28,13 @@ type Endpoint =
   | "funding"
   | "signals"
   | "status"
+  | "exchanges"
   | "routes"
   | "risk-intel"
   | "rankings";
 
 interface RouteLinks {
   details: string;
-  calculator?: string;
   monitor: string;
 }
 
@@ -56,7 +57,8 @@ function parseArgs(argv: string[]) {
     asset: opts.asset ?? "",
     venue: opts.venue ?? "",
     scope: opts.scope ?? "top200",
-    days: opts.days ?? "1",
+    window: opts.window ?? "3d",
+    cursor: opts.cursor ?? "",
     limit: opts.limit ?? "5",
   };
 }
@@ -64,8 +66,12 @@ function parseArgs(argv: string[]) {
 function buildUrlAndHeaders(cfg: ReturnType<typeof parseArgs>): { url: string; headers: Record<string, string> } {
   const headers: Record<string, string> = {
     Accept: "application/json",
-    "User-Agent": "51taoli-public-example-ts/1.0",
+    "User-Agent": "51taoli-public-example-ts/2.0",
   };
+
+  if (cfg.endpoint === "exchanges") {
+    return { url: `${PAID_BASE_URL}/v2/public/exchanges`, headers };
+  }
 
   if (cfg.mode === "free") {
     const params = new URLSearchParams({ limit: cfg.limit });
@@ -96,17 +102,20 @@ function buildUrlAndHeaders(cfg: ReturnType<typeof parseArgs>): { url: string; h
 
   switch (cfg.endpoint) {
     case "routes": {
-      if (!cfg.asset) throw new Error("--asset=<SYMBOL> is required for routes (parameter name is `asset`).");
-      const params = new URLSearchParams({ asset: cfg.asset, limit: cfg.limit });
-      return { url: `${PAID_BASE_URL}/developer/v1/routes?${params}`, headers };
+      const params = new URLSearchParams({ limit: cfg.limit });
+      if (cfg.asset) params.set("asset", cfg.asset);
+      if (cfg.cursor) params.set("cursor", cfg.cursor);
+      return { url: `${PAID_BASE_URL}/developer/v2/routes?${params}`, headers };
     }
     case "opportunities": {
       const params = new URLSearchParams({ scope: cfg.scope, limit: cfg.limit });
+      if (cfg.asset) params.set("symbol", cfg.asset);
       if (cfg.venue) params.set("venue", cfg.venue);
       return { url: `${PAID_BASE_URL}/developer/v1/opportunities?${params}`, headers };
     }
     case "funding": {
       const params = new URLSearchParams({ scope: cfg.scope, limit: cfg.limit });
+      if (cfg.asset) params.set("symbol", cfg.asset);
       if (cfg.venue) params.set("venue", cfg.venue);
       return { url: `${PAID_BASE_URL}/developer/v1/funding?${params}`, headers };
     }
@@ -117,7 +126,7 @@ function buildUrlAndHeaders(cfg: ReturnType<typeof parseArgs>): { url: string; h
       return { url: `${PAID_BASE_URL}/developer/v1/risk-intel?${params}`, headers };
     }
     case "rankings": {
-      const params = new URLSearchParams({ days: cfg.days, limit: cfg.limit });
+      const params = new URLSearchParams({ window: cfg.window, limit: cfg.limit });
       return { url: `${PAID_BASE_URL}/developer/v1/rankings?${params}`, headers };
     }
     case "status":
@@ -138,7 +147,7 @@ async function main(): Promise<void> {
     const guidance: Record<number, string> = {
       401: "Check TAOLI_API_KEY (missing, malformed, expired, or revoked).",
       403: "Check your Starter/Pro subscription tier for this endpoint or scope.",
-      409: "Snapshot rotated during pagination; restart from offset=0.",
+      409: "Cursor snapshot expired; restart pagination from page 1.",
       429: `Rate or UTC daily limit reached. Retry-After: ${retryAfter ?? "unknown"}s.`,
       503: "Snapshot unavailable or service protection active; retry shortly.",
     };
