@@ -33,7 +33,7 @@
 - `GET https://mcp.51taoli.com/v1/status` — Snapshot clocks and 47-venue health.
 - `GET https://api.51taoli.com/v2/public/exchanges` — Full 47-exchange directory (45 perp + 31 spot, T1–T5 tiers, 15 trader-import-supported venues, base taker fees, `/go/<id>` official/partner rebate sync metadata).
 
-## Free Channelized RSS 2.0 Feeds (Edge-Cached 30–60s)
+## Free Channelized RSS 2.0 Feeds (Edge-Cached 30–60s, optional `?exchange=` / `?venue=` filter)
 - V2 Strong Signals: `https://mcp.51taoli.com/rss/signals.xml`
 - Extreme Funding Rates: `https://mcp.51taoli.com/rss/funding.xml`
 - Core Risk Summary: `https://mcp.51taoli.com/rss/risk.xml`
@@ -50,7 +50,7 @@
 - `GET /developer/v1/status` — Shared snapshot status & 47-venue health.
 
 ## Deep Links Back to 51taoli.com
-Every opportunity / route response returns canonical absolute URLs under `links`:
+Every Free Edge (`https://mcp.51taoli.com`) opportunity, funding, and signal response returns canonical absolute URLs under `links`:
 - `details`: `https://51taoli.com/arbitrage/?slug=...` (route detail workbench with history charts and free 20-level orderbook slippage simulation; single-venue funding links to `/funding?...`; risk items link to `/?drawer=announcements` or `/?drawer=transfers`).
 - `monitor`: `https://51taoli.com/monitor?kind=route_opportunity&create=1&...` (pre-fills alert form only; requires user confirmation; read-only MCP never creates alerts automatically).
 
@@ -61,8 +61,8 @@ Every opportunity / route response returns canonical absolute URLs under `links`
 
 ## Plans & Quotas (Unified Web + Alerts + MCP/API)
 - Free ($0 · Forever): 47-exchange live spread & funding desks, no-login 20-level orderbook slippage simulation, 15-venue trader launch, no-key 3-tool MCP / REST / 3 RSS feeds, public `/v2/public/exchanges`, edge fair-use rate limit.
-- Starter ($19/mo, $199/yr): 25 real-time monitors, Telegram `@taoli51_bot` + 3 Lark/Feishu channels, paid 7-tool MCP & Developer API (20 req/min · 1,500 req/UTC day personal cap), full-market exact routes, 1/3/7d settled funding, single-asset risk intel, 1:1 paid points.
-- Pro ($99/mo, $999/yr): 200 real-time monitors, Telegram `@taoli51_bot` + 8 Lark/Feishu channels, paid 8-tool MCP & Developer v2 cursor API (60 req/min · 15,000 req/UTC day personal cap), full-market scanning, 1d/3d historical rankings, batch risk intel (up to 20 assets), 1:1 paid points, yearly plan gifts 10 Starter 1-month redeem codes.
+- Starter ($19/mo, $199/yr): 25 real-time monitors, Telegram `@taoli51_bot` + 3 Lark/Feishu channels, paid 7-tool MCP & Developer API incl. `/developer/v2/routes` cursor pagination (20 req/min · 1,500 req/UTC day personal cap), full-market exact routes, 1/3/7d settled funding, single-asset risk intel, 1:1 paid points.
+- Pro ($99/mo, $999/yr): 200 real-time monitors, Telegram `@taoli51_bot` + 8 Lark/Feishu channels, paid 8-tool MCP & Developer API (60 req/min · 15,000 req/UTC day personal cap), full-market scanning (`scope=full`, `limit<=100`), 1d/3d historical rankings, batch risk intel (up to 20 assets), 1:1 paid points, yearly plan gifts 10 Starter 1-month redeem codes.
 
 ## Mandatory Agent Interpretation Rules
 1. Always call `get_data_status` or check `generated_at_ms` / `expires_at_ms` before recommending action. If an endpoint returns HTTP 503, report data unavailable and do not invent numbers.

@@ -263,6 +263,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/FreeStatusResponse"
+        "503":
+          $ref: "#/components/responses/SnapshotUnavailable"
 
   /rss/signals.xml:
     servers:
@@ -272,6 +274,12 @@ paths:
       operationId: freeRssSignals
       tags: [Free Edge RSS]
       summary: V2 Strong Signals RSS 2.0 feed
+      description: |
+        Returns V2 strong spread and funding signals from the public `signals` snapshot.
+        Supports optional comma-separated dynamic 47-venue filtering via `exchange` (or alias `venue`).
+      parameters:
+        - $ref: "#/components/parameters/RssExchangeFilter"
+        - $ref: "#/components/parameters/RssVenueFilter"
       responses:
         "200":
           description: RSS 2.0 XML document containing V2 strong spread & funding signals.
@@ -279,6 +287,12 @@ paths:
             application/rss+xml:
               schema:
                 type: string
+        "400":
+          description: Invalid or unknown exchange identifier (`invalid_exchange` / `unknown_exchange`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "503":
           $ref: "#/components/responses/SnapshotUnavailable"
 
@@ -290,6 +304,12 @@ paths:
       operationId: freeRssFunding
       tags: [Free Edge RSS]
       summary: Extreme Funding Rates RSS 2.0 feed
+      description: |
+        Returns extreme native-interval funding arbitrage pairs and single-venue funding rates.
+        Supports optional comma-separated dynamic 47-venue filtering via `exchange` (or alias `venue`).
+      parameters:
+        - $ref: "#/components/parameters/RssExchangeFilter"
+        - $ref: "#/components/parameters/RssVenueFilter"
       responses:
         "200":
           description: RSS 2.0 XML document containing extreme native-interval funding opportunities.
@@ -297,6 +317,12 @@ paths:
             application/rss+xml:
               schema:
                 type: string
+        "400":
+          description: Invalid or unknown exchange identifier (`invalid_exchange` / `unknown_exchange`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "503":
           $ref: "#/components/responses/SnapshotUnavailable"
 
@@ -310,7 +336,11 @@ paths:
       summary: Core Risk Summary RSS 2.0 feed
       description: |
         Compact high-priority announcement and deposit/withdrawal risk highlights derived from the public `signals` snapshot.
+        Supports optional comma-separated dynamic 47-venue filtering via `exchange` (or alias `venue`).
         Legacy routes `/rss/announcements.xml`, `/rss/transfers.xml`, and `/rss/borrows.xml` return HTTP 301 to `/rss/risk.xml`.
+      parameters:
+        - $ref: "#/components/parameters/RssExchangeFilter"
+        - $ref: "#/components/parameters/RssVenueFilter"
       responses:
         "200":
           description: RSS 2.0 XML document containing compact risk highlights.
@@ -318,6 +348,12 @@ paths:
             application/rss+xml:
               schema:
                 type: string
+        "400":
+          description: Invalid or unknown exchange identifier (`invalid_exchange` / `unknown_exchange`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "503":
           $ref: "#/components/responses/SnapshotUnavailable"
 
@@ -398,7 +434,7 @@ paths:
             default: 20
       responses:
         "200":
-          description: Opportunity scan results with canonical links.
+          description: Opportunity scan results from the shared full-market / Top-200 snapshot.
           content:
             application/json:
               schema:
@@ -505,7 +541,7 @@ paths:
             maxLength: 64
         - name: assets
           in: query
-          description: Repeated or comma-separated asset symbols (up to 20; >1 requires Pro).
+          description: Repeated `assets` query parameters (e.g. `?assets=BTC&assets=ETH`, up to 20; >1 requires Pro). Do not comma-join into a single value.
           schema:
             type: array
             items:
@@ -861,6 +897,20 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
 
 components:
+  parameters:
+    RssExchangeFilter:
+      name: exchange
+      in: query
+      description: Optional comma-separated exchange IDs (validated dynamically against the 47-exchange catalog, e.g. `binance,okx`).
+      schema:
+        type: string
+    RssVenueFilter:
+      name: venue
+      in: query
+      description: Alias for `exchange`; optional comma-separated exchange IDs.
+      schema:
+        type: string
+
   securitySchemes:
     BearerAuth:
       type: http
@@ -1127,6 +1177,7 @@ components:
           type: [number, "null"]
         close_cost_pct:
           type: [number, "null"]
+          description: "Exit cost spread (`close_cost_pct = -close_spread_pct`; lower or negative means more favorable exit)."
         next_settlement_net_pct:
           type: [number, "null"]
         annualized_funding_pct:
@@ -1142,6 +1193,8 @@ components:
           enum: [high, medium, low, null]
         observed_at_ms:
           type: integer
+        venue_floor_tag:
+          type: [string, "null"]
         links:
           $ref: "#/components/schemas/RouteLinks"
 
@@ -1149,8 +1202,12 @@ components:
       allOf:
         - $ref: "#/components/schemas/FreeEnvelope"
         - type: object
-          required: [items]
+          required: [snapshot_sources, items]
           properties:
+            snapshot_sources:
+              type: array
+              items:
+                type: string
             items:
               type: array
               items:
@@ -1240,12 +1297,18 @@ components:
 
     FreeSignalItem:
       type: object
+      required: [signal_type, observed_at_ms, links]
       properties:
         id:
           type: [string, "null"]
+        event_id:
+          type: [string, "null"]
+        signal_type:
+          type: string
+          enum: [spread, funding, risk]
         category:
           type: string
-          enum: [spread, funding, risk, announcement, transfer_suspended, transfer_resumed]
+          enum: [spread, funding, announcement, transfer_suspended, transfer_resumed]
         symbol:
           type: [string, "null"]
         domain:
@@ -1258,9 +1321,15 @@ components:
           type: [string, "null"]
         short_exchange:
           type: [string, "null"]
+        long_quote:
+          type: [string, "null"]
+        short_quote:
+          type: [string, "null"]
         open_spread_pct:
           type: [number, "null"]
         close_spread_pct:
+          type: [number, "null"]
+        close_cost_pct:
           type: [number, "null"]
         funding_rate_pct:
           type: [number, "null"]
@@ -1278,6 +1347,12 @@ components:
         severity:
           type: [string, "null"]
           enum: [high, medium, null]
+        network:
+          type: [string, "null"]
+        status_change:
+          type: [string, "null"]
+        recovered_at:
+          type: [string, "null"]
         title:
           type: [string, "null"]
         source_url:
@@ -1293,8 +1368,21 @@ components:
       allOf:
         - $ref: "#/components/schemas/FreeEnvelope"
         - type: object
-          required: [items]
+          required: [category, counts, items]
           properties:
+            category:
+              type: string
+              enum: [all, spread, funding, risk]
+            counts:
+              type: object
+              required: [spread, funding, risk]
+              properties:
+                spread:
+                  type: integer
+                funding:
+                  type: integer
+                risk:
+                  type: integer
             items:
               type: array
               items:
@@ -1302,7 +1390,7 @@ components:
 
     FreeStatusResponse:
       type: object
-      required: [source, checked_at_ms, checked_at, overall_status, snapshots, venues]
+      required: [source, checked_at_ms, checked_at, overall_status, core_venues, snapshots, venues, disclaimer]
       properties:
         source:
           type: string
@@ -1314,6 +1402,26 @@ components:
         overall_status:
           type: string
           enum: [healthy, degraded, unavailable]
+        stale:
+          type: boolean
+        mode:
+          type: string
+          enum: [degraded]
+        core_venues:
+          type: object
+          required: [healthy, degraded, offline, total, status]
+          properties:
+            healthy:
+              type: integer
+            degraded:
+              type: integer
+            offline:
+              type: integer
+            total:
+              type: integer
+            status:
+              type: string
+              enum: [healthy, degraded, offline]
         snapshots:
           type: object
           properties:
@@ -1348,6 +1456,8 @@ components:
                     type: boolean
                   tradfi:
                     type: boolean
+        disclaimer:
+          type: string
 
     DeveloperRouteItem:
       type: object
@@ -1362,9 +1472,17 @@ components:
           enum: [crypto, tradfi, null]
         route_type:
           type: [string, "null"]
+        long_leg_id:
+          type: [string, "null"]
+        short_leg_id:
+          type: [string, "null"]
         long_venue:
           type: [string, "null"]
         short_venue:
+          type: [string, "null"]
+        long_quote:
+          type: [string, "null"]
+        short_quote:
           type: [string, "null"]
         open_spread_pct:
           type: [number, "null"]
@@ -1372,9 +1490,17 @@ components:
           type: [number, "null"]
         close_cost_pct:
           type: [number, "null"]
+          description: "Exit cost spread (`close_cost_pct = -close_spread_pct`)."
+        net_spread_pct:
+          type: [number, "null"]
+          description: Reference net spread after public VIP0 base taker fees (`null` when any fee is unavailable, never 0).
+        reference_net_spread_pct:
+          type: [number, "null"]
         next_settlement_net_pct:
           type: [number, "null"]
         annualized_funding_pct:
+          type: [number, "null"]
+        payback_hours:
           type: [number, "null"]
         settled_1d_pct:
           type: [number, "null"]
@@ -1382,22 +1508,32 @@ components:
           type: [number, "null"]
         settled_7d_pct:
           type: [number, "null"]
+        max_abs_index_dev_bps:
+          type: [number, "null"]
+        long_index_dev_bps:
+          type: [number, "null"]
+        short_index_dev_bps:
+          type: [number, "null"]
+        depeg_circuit_open:
+          type: boolean
+        trader_import_allowed:
+          type: boolean
+        blocking_reason_codes:
+          type: array
+          items:
+            type: string
         observed_at_ms:
           type: [integer, "null"]
-        links:
-          $ref: "#/components/schemas/RouteLinks"
 
     DeveloperOpportunitiesResponse:
       type: object
-      required: [scope, total, items]
+      required: [scope, generation, total, items]
       properties:
-        generation:
-          type: [integer, "null"]
-        updated_at_ms:
-          type: [integer, "null"]
         scope:
           type: string
           enum: [top200, full]
+        generation:
+          type: integer
         total:
           type: integer
         items:
@@ -1407,18 +1543,16 @@ components:
 
     DeveloperFundingResponse:
       type: object
-      required: [view, scope, total, items]
+      required: [view, scope, generation, total, items]
       properties:
-        generation:
-          type: [integer, "null"]
-        updated_at_ms:
-          type: [integer, "null"]
         view:
           type: string
           enum: [pairs, single]
         scope:
           type: string
           enum: [top200, full]
+        generation:
+          type: integer
         total:
           type: integer
         items:
@@ -1426,47 +1560,77 @@ components:
           items:
             type: object
 
-    RiskIntelSection:
+    DeveloperRiskEvent:
       type: object
-      required: [available]
+      required: [id, exchange, category, severity, title, observed_at_ms]
+      properties:
+        id:
+          type: string
+        event_id:
+          type: [string, "null"]
+        symbol:
+          type: [string, "null"]
+        symbols:
+          type: array
+          items:
+            type: string
+        exchange:
+          type: string
+        category:
+          type: string
+          enum: [announcement, transfer_suspended, transfer_resumed]
+        severity:
+          type: string
+          enum: [high, medium]
+        network:
+          type: [string, "null"]
+        status_change:
+          type: [string, "null"]
+        recovered_at:
+          type: [string, "null"]
+        title:
+          type: string
+        source_url:
+          type: [string, "null"]
+        observed_at_ms:
+          type: integer
+
+    DeveloperLendingAvailability:
+      type: object
+      required: [available, reason]
       properties:
         available:
           type: boolean
+          const: false
         reason:
-          type: [string, "null"]
-        updated_at_ms:
-          type: [integer, "null"]
-        items:
-          type: array
-          items:
-            type: object
-
-    DeveloperRiskIntelItem:
-      type: object
-      required: [asset, announcements, transfer_status, lending]
-      properties:
-        asset:
           type: string
-        announcements:
-          $ref: "#/components/schemas/RiskIntelSection"
-        transfer_status:
-          $ref: "#/components/schemas/RiskIntelSection"
-        lending:
-          $ref: "#/components/schemas/RiskIntelSection"
-          description: "In V2 Phase 1, fixed to `{\"available\": false, \"reason\": \"lending_collection_disabled_v2_phase1\"}`."
+          example: lending_collection_disabled_v2_phase1
 
     DeveloperRiskIntelResponse:
       type: object
-      required: [items]
+      required: [assets, venue, announcements, transfers, lending]
       properties:
-        updated_at_ms:
-          type: [integer, "null"]
-        lending_policy:
-          type: [string, "null"]
-        items:
+        assets:
           type: array
           items:
-            $ref: "#/components/schemas/DeveloperRiskIntelItem"
+            type: string
+          description: Normalized uppercase asset symbols queried in this request.
+        venue:
+          type: [string, "null"]
+          description: Optional normalized lowercase venue filter applied to events.
+        announcements:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeveloperRiskEvent"
+          description: Matching official exchange announcements (empty array does not guarantee zero operational risk).
+        transfers:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeveloperRiskEvent"
+          description: Matching deposit/withdrawal suspension and recovery events.
+        lending:
+          $ref: "#/components/schemas/DeveloperLendingAvailability"
+          description: "In V2 Phase 1, always `{\"available\": false, \"reason\": \"lending_collection_disabled_v2_phase1\"}`."
 
     DeveloperRoutesResponse:
       type: object
@@ -1552,14 +1716,18 @@ components:
 
     DeveloperStatusResponse:
       type: object
+      required: [generation, mode, generated_at_ms, venue_count, venues]
       properties:
         generation:
-          type: [integer, "null"]
-        updated_at_ms:
-          type: [integer, "null"]
+          type: integer
         mode:
-          type: [string, "null"]
-          enum: [normal, degraded, null]
+          type: string
+          enum: [normal, degraded]
+        generated_at_ms:
+          type: integer
+        venue_count:
+          type: integer
+          example: 47
         venues:
           type: array
           items:

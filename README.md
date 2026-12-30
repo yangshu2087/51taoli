@@ -68,9 +68,9 @@ Drop these into any RSS reader, n8n workflow, Discord webhook, or Telegram chann
 
 | Feed | URL | Content |
 | --- | --- | --- |
-| **V2 Strong Signals** | `https://mcp.51taoli.com/rss/signals.xml` | High-threshold spread signals, sudden spikes, and index deviations |
-| **Extreme Funding Rates** | `https://mcp.51taoli.com/rss/funding.xml` | Native-interval extreme funding rates & cross-venue net funding pairs |
-| **Core Risk Summary** | `https://mcp.51taoli.com/rss/risk.xml` | Compact high-priority announcement & transfer-status risk highlights |
+| **V2 Strong Signals** | `https://mcp.51taoli.com/rss/signals.xml` | High-threshold spread & funding strong signals (supports optional `?exchange=` filter) |
+| **Extreme Funding Rates** | `https://mcp.51taoli.com/rss/funding.xml` | Native-interval extreme funding rates & cross-venue net funding pairs (`?exchange=` supported) |
+| **Core Risk Summary** | `https://mcp.51taoli.com/rss/risk.xml` | Compact high-priority announcement & transfer-status risk highlights (`?exchange=` supported) |
 
 Import [`examples/n8n.json`](examples/n8n.json) to turn these feeds into an automated Telegram / Discord broadcast with deduplication.
 
@@ -84,7 +84,7 @@ One unified subscription covers **web research + real-time monitoring alerts + R
 | --- | --- | --- | --- |
 | **Core Positioning** | Zero-login market discovery & 20-level slippage simulation | Active traders needing instant alerts & AI verification | Full-time arbitrageurs & quants needing high quotas & full-market API |
 | **Web Research** | All 47 exchanges (45 perp + 31 spot) live spread & funding desks, no-login 20-level orderbook & slippage simulator, cross-exchange transfer/announcement drawers, 15-venue trader launch | Everything in Free + custom 47-venue workflows | Everything in Starter + 1D/3D historical top rankings |
-| **Remote MCP & REST API** | No-key edge layer (3 tools): `get_data_status`, `scan_top_opportunities`, `scan_funding_arbitrage` (Top 200 & V2 summaries, no artificial delay) + public `GET /v2/public/exchanges` | Paid 7-tool MCP + Developer REST: full-market exact routes (`search_routes` / `get_route`), official 1/3/7d `get_settled_funding`, single-asset `get_asset_risk_intel` (announcements & transfer status) | Paid 8-tool MCP + Developer v2 cursor API (`/developer/v2/routes`): full-market `scan_top_opportunities` / `scan_funding_arbitrage`, 1d/3d `get_history_rankings`, batch `get_asset_risk_intel` (up to 20 assets) |
+| **Remote MCP & REST API** | No-key edge layer (3 tools): `get_data_status`, `scan_top_opportunities`, `scan_funding_arbitrage` (Top 200 & V2 summaries, no artificial delay) + public `GET /v2/public/exchanges` | Paid 7-tool MCP + Developer REST (incl. `/developer/v2/routes` cursor pagination): full-market exact routes (`search_routes` / `get_route`), official 1/3/7d `get_settled_funding`, single-asset `get_asset_risk_intel` (announcements & transfer status) | Paid 8-tool MCP + full-market scanning (`scope=full`, `limit<=100` on `scan_top_opportunities` / `scan_funding_arbitrage`), 1d/3d `get_history_rankings`, batch `get_asset_risk_intel` (up to 20 assets) |
 | **Rate & Daily Quota** | Edge fair-use rate limit | **20 req/min · 1,500 req/UTC day** | **60 req/min · 15,000 req/UTC day** |
 | **Alerts & Delivery** | 3 public RSS feeds + public Telegram channel (0 custom monitors) | **25 real-time monitors** · Telegram `@taoli51_bot` + **3 Lark/Feishu webhooks** | **200 real-time monitors** · Telegram `@taoli51_bot` + **8 Lark/Feishu webhooks** |
 | **Perks & Billing** | No card required | Stripe monthly/yearly, redeem codes, 1:1 paid points (`$1 = 1 point`) | Seamless prorated upgrades, 1:1 paid points, yearly plan gifts **10 Starter 1-month redeem codes** |

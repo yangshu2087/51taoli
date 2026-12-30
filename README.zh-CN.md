@@ -68,9 +68,9 @@ curl -sS "https://api.51taoli.com/developer/v2/routes?asset=BTC&limit=5" \
 
 | 频道 | RSS 地址 | 播报内容 |
 | --- | --- | --- |
-| **V2 强信号** | `https://mcp.51taoli.com/rss/signals.xml` | 高门槛开清差强信号、短时突升与 15 分钟指数偏离 |
-| **极值资金费** | `https://mcp.51taoli.com/rss/funding.xml` | 按原始周期计算的极值资金费与跨所资金费套利组合 |
-| **核心风控摘要** | `https://mcp.51taoli.com/rss/risk.xml` | 取自公开 `signals` 快照的公告与充提状态核心风控摘要 |
+| **V2 强信号** | `https://mcp.51taoli.com/rss/signals.xml` | 高门槛开清差与极值资金费强信号精选（支持 `?exchange=` 按交易所过滤） |
+| **极值资金费** | `https://mcp.51taoli.com/rss/funding.xml` | 按原始周期计算的极值资金费与跨所资金费套利组合（支持 `?exchange=` 过滤） |
+| **核心风控摘要** | `https://mcp.51taoli.com/rss/risk.xml` | 取自公开 `signals` 快照的公告与充提状态核心风控摘要（支持 `?exchange=` 过滤） |
 
 可直接导入 [`examples/n8n.json`](examples/n8n.json) 模板，几分钟内搭建带去重的 RSS → 社群自动播报机器人。
 
@@ -84,7 +84,7 @@ curl -sS "https://api.51taoli.com/developer/v2/routes?asset=BTC&limit=5" \
 | --- | --- | --- | --- |
 | **核心定位** | 免登录看盘与 20 档吃单滑点试算 | 个人高频套利盯盘 + AI 辅助研判 | 全职套利与量化高额度提醒 + 全市场 API |
 | **网页行情与研究** | 47 家交易所（45 合约 + 31 现货）全市场价差与资金费主榜、免登录直看 20 档盘口与吃单滑点试算、跨所充提/公告抽屉、15 所交易端一键带入 | 包含 Free 全部看盘与滑点能力 + 47 家交易所自定义筛选 | 包含 Starter 全部权益 + 1D / 3D 历史最佳套利排行 |
-| **Remote MCP & REST API** | 免 Key 边缘层（3 工具）：`get_data_status`、`scan_top_opportunities`、`scan_funding_arbitrage`（Top 200 与 V2 摘要，不人为延迟）+ 公开 `GET /v2/public/exchanges` | 付费 7 工具 MCP + 开发者 API：全市场精确路线（`search_routes` / `get_route`）、官方 1/3/7d `get_settled_funding`、单资产 `get_asset_risk_intel`（公告与充提状态） | 付费 8 工具 MCP + 开发者 v2 游标分页 API（`/developer/v2/routes`）：全市场 `scan_top_opportunities` / `scan_funding_arbitrage`、1D/3D 历史榜 `get_history_rankings`、批量 `get_asset_risk_intel`（最多 20 资产） |
+| **Remote MCP & REST API** | 免 Key 边缘层（3 工具）：`get_data_status`、`scan_top_opportunities`、`scan_funding_arbitrage`（Top 200 与 V2 摘要，不人为延迟）+ 公开 `GET /v2/public/exchanges` | 付费 7 工具 MCP + 开发者 API（含 `/developer/v2/routes` 游标分页）：全市场精确路线（`search_routes` / `get_route`）、官方 1/3/7d `get_settled_funding`、单资产 `get_asset_risk_intel`（公告与充提状态） | 付费 8 工具 MCP + 全市场扫描（`scope=full`、`limit<=100` 的 `scan_top_opportunities` / `scan_funding_arbitrage`）、1D/3D 历史榜 `get_history_rankings`、批量 `get_asset_risk_intel`（最多 20 资产） |
 | **速率与 UTC 日配额** | 边缘公平使用限流 | **20 次/分钟 · 1,500 次/UTC 日** | **60 次/分钟 · 15,000 次/UTC 日** |
 | **主动推送与监控** | 3 条公开 RSS + 公共 Telegram 频道（不含自定义监控） | **25 条实时监控提醒** · Telegram `@taoli51_bot` + **3 个飞书推送通道** | **200 条实时监控提醒** · Telegram `@taoli51_bot` + **8 个飞书推送通道** |
 | **支付与附加权益** | 无需绑卡，打开即用 | Stripe 月/年付、兑换码核销、实付 `$1 = 1 积分` | 升级按剩余天数补差价、实付 `$1 = 1 积分`、年付（含在线补差升级年付）额外赠送 **10 张 Starter 月卡兑换码** |

@@ -51,8 +51,8 @@ Every AI prompt, script, and human operator consuming 51taoli risk data must res
 3. **Venue Coverage Is Not Identical Across Data Types:**
    - Live price/funding monitoring spans **47 exchanges** (45 perp + 31 spot across T1–T5; see `GET https://api.51taoli.com/v2/public/exchanges`).
    - Official announcement and deposit/withdrawal status feeds cover a subset of venues (primarily major centralized exchanges such as Binance, OKX, Bybit, Bitget, Gate, KuCoin, HTX, and WhiteBIT depending on feed type). Always verify which venues are covered for your specific asset.
-4. **Always Check Data Freshness & Source Clocks:**
-   - Announcements and transfer status update on different schedules than orderbook quotes. Check each section's timestamp (`updated_at_ms` / `observed_at_ms`) and verify directly on the exchange before executing any live trade.
+4. **Always Check Data Freshness & Event Timestamps:**
+   - Announcements (`announcements[]`) and transfer-status events (`transfers[]`) update on different schedules than orderbook quotes. Check each event's `observed_at_ms` timestamp (and note that an empty array does not guarantee zero operational risk) and verify directly on the exchange before executing any live trade.
 
 ---
 

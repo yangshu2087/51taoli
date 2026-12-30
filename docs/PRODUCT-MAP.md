@@ -7,7 +7,7 @@
 | 功能 | 官网入口 | 适合做什么 | 文档 |
 | --- | --- | --- | --- |
 | 价差主榜（首页） | [/](https://51taoli.com) | 47 家交易所跨所价差筛选、强信号、历史榜单与路线入口 | [主榜与 47 所](MARKETS.md) |
-| 路线详情与 20 档滑点 | `/arbitrage/<slug>`（主榜行内进入） | 查看三图联动历史曲线与免登录 20 档吃单滑点净收益试算 | [历史与滑点试算](HISTORY-AND-BACKTEST.md) |
+| 路线详情与 20 档滑点 | `/arbitrage/?slug=<slug>`（主榜行内进入） | 查看三图联动历史曲线与免登录 20 档吃单滑点净收益试算 | [历史与滑点试算](HISTORY-AND-BACKTEST.md) |
 | 资金费主榜 | [/funding](https://51taoli.com/funding) | 双腿配对与单所极值、原始周期、下期净收与 1/3/7d 累计 | [资金费](FUNDING.md) |
 | 47 家交易所目录 | [/exchanges](https://51taoli.com/exchanges) | 对比 T1–T5 全 47 所状态、盘口档位、费率与 `/go/<id>` 最新合作返佣 | [主榜与 47 所](MARKETS.md) |
 | 公告抽屉 | [/?drawer=announcements](https://51taoli.com/?drawer=announcements) | 交易所上币、下架、维护与风控公告 | [资讯](INFORMATION.md) |

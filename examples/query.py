@@ -44,7 +44,16 @@ def build_request(args: argparse.Namespace) -> tuple[str, dict[str, str]]:
     if args.endpoint == "exchanges":
         return f"{PAID_BASE_URL}/v2/public/exchanges", headers
 
-    if args.mode == "free":
+    mode = args.mode
+    if mode is None:
+        if args.endpoint == "signals":
+            mode = "free"
+        elif args.endpoint in ("routes", "risk-intel", "rankings"):
+            mode = "paid"
+        else:
+            mode = "paid" if os.environ.get("TAOLI_API_KEY") else "free"
+
+    if mode == "free":
         if args.endpoint == "opportunities":
             params = {"limit": args.limit}
             if args.asset:
@@ -74,6 +83,11 @@ def build_request(args: argparse.Namespace) -> tuple[str, dict[str, str]]:
 
         raise SystemExit(
             f"Endpoint '{args.endpoint}' requires --mode paid (Starter/Pro TAOLI_API_KEY)."
+        )
+
+    if args.endpoint == "signals":
+        raise SystemExit(
+            "Endpoint 'signals' is a Free Edge endpoint; run with --mode free (no API key required)."
         )
 
     api_key = os.environ.get("TAOLI_API_KEY", "").strip()
@@ -153,8 +167,8 @@ def main() -> None:
     parser.add_argument(
         "--mode",
         choices=("free", "paid"),
-        default="paid" if os.environ.get("TAOLI_API_KEY") else "free",
-        help="API tier (defaults to 'paid' if TAOLI_API_KEY is set, otherwise 'free').",
+        default=None,
+        help="API tier (auto-selected by endpoint & TAOLI_API_KEY when omitted).",
     )
     parser.add_argument(
         "--endpoint",

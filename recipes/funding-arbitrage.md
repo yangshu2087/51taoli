@@ -61,7 +61,7 @@ Via Paid MCP (`https://api.51taoli.com/developer/mcp`):
 
 ## Step 4: Track Automatically Instead of Refreshing Manually
 
-Every returned route includes canonical absolute links back to 51taoli:
+Every Free Edge (`https://mcp.51taoli.com`) funding or opportunity response includes canonical absolute links back to 51taoli:
 
 - **`details`**: `https://51taoli.com/arbitrage/?slug=...` — inspect live 20-level depth, slippage simulation, history charts, and funding cadence (single-venue funding items link to `https://51taoli.com/funding?...`).
 - **`monitor`**: `https://51taoli.com/monitor?kind=route_opportunity&create=1&...` — pre-fills the web alert form for your manual review and confirmation (Starter: 25 monitors · TG + 3 Feishu; Pro: 200 monitors · TG + 8 Feishu).

@@ -112,7 +112,7 @@
           "route_type": { "type": "string", "enum": ["FF", "SF", "FS", "SS", "TF", "FT", "TT"], "description": "Free Edge route type filter." },
           "min_spread_pct": { "type": "number", "description": "Free Edge minimum opening spread (%)." },
           "include_signals": { "type": "boolean", "default": true, "description": "Free Edge option to include V2 strong signals." },
-          "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 }
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20, "description": "Free Edge: 1-50 (default 10); Paid Starter: 1-50 (default 20); Paid Pro: 1-100 (default 20)." }
         },
         "additionalProperties": false
       }
@@ -131,13 +131,13 @@
         "type": "object",
         "properties": {
           "symbol": { "type": "string", "description": "Optional asset symbol filter." },
-          "domain": { "type": "string", "enum": ["all", "crypto", "tradfi"], "default": "all" },
+          "domain": { "type": "string", "enum": ["all", "crypto", "tradfi"], "default": "all", "description": "Free Edge domain filter." },
           "scope": { "type": "string", "enum": ["top200", "full"], "default": "top200", "description": "Paid endpoint only; `full` requires Pro." },
           "venue": { "type": "string" },
           "view": { "type": "string", "enum": ["pairs", "single"], "default": "pairs" },
           "min_net_rate_pct": { "type": "number", "description": "Free Edge minimum net rate filter (%)." },
           "sort": { "type": "string", "enum": ["annualized_desc", "next_funding_desc"], "default": "annualized_desc", "description": "Paid endpoint sort order." },
-          "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 }
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20, "description": "Free Edge: 1-50 (default 10); Paid Starter: 1-50 (default 20); Paid Pro: 1-100 (default 20)." }
         },
         "additionalProperties": false
       }
@@ -267,7 +267,7 @@
         "priceUsdYearly": 199,
         "monitors": 25,
         "feishuChannels": 3,
-        "quota": "20 req/min · 1,500 req/UTC day (personal cap, 7 paid MCP tools)"
+        "quota": "20 req/min · 1,500 req/UTC day (personal cap, 7 paid MCP tools + /developer/v2/routes cursor API)"
       },
       {
         "id": "pro",
@@ -275,7 +275,7 @@
         "priceUsdYearly": 999,
         "monitors": 200,
         "feishuChannels": 8,
-        "quota": "60 req/min · 15,000 req/UTC day (personal cap, 8 paid MCP tools + v2 cursor API)"
+        "quota": "60 req/min · 15,000 req/UTC day (personal cap, 8 paid MCP tools + full-market scope & 20-asset batch risk-intel)"
       }
     ]
   }

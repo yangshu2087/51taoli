@@ -50,7 +50,16 @@ function parseArgs(argv: string[]) {
       opts[k] = v;
     }
   }
-  const mode: Mode = (opts.mode as Mode) ?? (process.env.TAOLI_API_KEY ? "paid" : "free");
+  const explicitMode = opts.mode as Mode | undefined;
+  const mode: Mode =
+    explicitMode ??
+    (endpoint === "signals"
+      ? "free"
+      : endpoint === "routes" || endpoint === "risk-intel" || endpoint === "rankings"
+        ? "paid"
+        : process.env.TAOLI_API_KEY
+          ? "paid"
+          : "free");
   return {
     endpoint,
     mode,
@@ -92,6 +101,10 @@ function buildUrlAndHeaders(cfg: ReturnType<typeof parseArgs>): { url: string; h
       default:
         throw new Error(`Endpoint '${cfg.endpoint}' requires --mode=paid and TAOLI_API_KEY.`);
     }
+  }
+
+  if (cfg.endpoint === "signals") {
+    throw new Error("Endpoint 'signals' is a Free Edge endpoint; pass --mode=free (no API key required).");
   }
 
   const apiKey = (process.env.TAOLI_API_KEY ?? "").trim();
