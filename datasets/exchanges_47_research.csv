@@ -1,0 +1,48 @@
+exchange_id,display_name,tier,venue_category,venue_family_id,perp_supported,spot_supported,orderbook_tier,trader_route_import_supported,observation_only,operational_status,vip0_perp_maker_fee_pct,vip0_perp_taker_fee_pct,vip0_spot_maker_fee_pct,vip0_spot_taker_fee_pct,vip0_tradfi_spot_taker_fee_pct,vip0_cfd_taker_fee_pct,fee_basis,fee_verified_at,official_url
+binance,Binance,T1,cex,binance,true,true,A,true,false,live,,0.05,,0.1,,,public_base_tier_estimated,2026-12-24,https://www.binance.com/
+okx,OKX,T1,cex,okx,true,true,A,true,false,live,,0.05,,0.1,,,public_base_tier_estimated,2026-12-24,https://www.okx.com/
+bybit,Bybit,T1,cex,bybit,true,true,A,true,false,live,,0.055,,0.1,0.1,,public_base_tier_estimated,2026-12-24,https://www.bybit.com/
+bitget,Bitget,T1,cex,bitget,true,true,A,true,false,live,,0.06,,0.1,0.1,,public_base_tier_estimated,2026-12-24,https://www.bitget.com/
+gate,Gate,T1,cex,gate,true,true,A,true,false,live,,0.05,,0.1,0.1,,public_base_tier_estimated,2026-12-24,https://www.gate.com/
+hyperliquid,Hyperliquid,T1,dex,hyperliquid,true,true,A,true,false,live,,0.045,,0.07,,,public_base_tier_estimated,2026-12-24,https://app.hyperliquid.xyz/
+aster,Aster,T1,dex,aster,true,true,A,true,false,live,,0.04,,0.1,,,public_base_tier_estimated,2026-12-24,https://www.asterdex.com/
+htx,HTX,T2,cex,htx,true,true,A,true,false,live,,0.05,,0.2,,,public_base_tier_estimated,2026-12-24,https://www.htx.com/
+kraken,Kraken,T2,cex,kraken,true,true,B,true,false,live,,0.05,,0.25,,,public_base_tier_estimated,2026-12-24,https://www.kraken.com/
+backpack,Backpack,T2,cex,backpack,true,true,B,true,false,live,,0.05,,0.1,,,public_base_tier_estimated,2026-12-24,https://backpack.exchange/
+kucoin,KuCoin,T2,cex,kucoin,true,true,A,true,false,live,,0.06,,0.1,,,public_base_tier_estimated,2026-12-24,https://www.kucoin.com/
+nado,Nado,T2,dex,nado,true,true,B,true,false,live,,0.04,,0.05,,,public_base_tier_estimated,2026-12-24,https://app.nado.xyz/
+arcus,Arcus,T2,dex,arcus,true,false,A,true,false,live,,0.05,,,,,public_base_tier_estimated,2026-12-24,https://arcus.xyz/
+lighter,Lighter,T2,dex,lighter,true,true,B,true,false,live,,0.02,,0.05,,,public_base_tier_estimated,2026-12-24,https://app.lighter.xyz/
+mexc,MEXC,T2,cex,mexc,true,true,A,true,false,live,,0.02,,0.05,,,public_base_tier_estimated,2026-12-24,https://www.mexc.com/
+lighter_rh,Lighter RH,T2,dex,lighter_rh,true,true,B,true,false,live,,0.02,,0.05,,,public_base_tier_estimated,2026-12-24,https://robinhoodchain.lighter.xyz/
+bingx,BingX,T3,cex,bingx,true,true,A,true,false,live,,0.05,,0.1,,,public_base_tier_estimated,2026-12-24,https://bingx.com/
+coinw,CoinW,T3,cex,coinw,true,true,B,true,false,live,,0.06,,0.2,,,public_base_tier_estimated,2026-12-24,https://www.coinw.com/
+xt,XT,T3,cex,xt,true,true,B,true,false,live,,0.06,,0.2,,,public_base_tier_estimated,2026-12-24,https://www.xt.com/
+lbank,LBank,T3,cex,lbank,true,true,B,true,false,live,,0.06,,0.1,,,public_base_tier_estimated,2026-12-24,https://www.lbank.com/
+toobit,Toobit,T3,cex,toobit,true,true,B,true,false,live,,0.06,,0.1,,,public_base_tier_estimated,2026-12-24,https://www.toobit.com/
+weex,WEEX,T3,cex,weex,true,true,B,true,false,live,,0.06,,0.1,,,public_base_tier_estimated,2026-12-24,https://www.weex.com/
+bitunix,Bitunix,T3,cex,bitunix,true,true,B,true,false,live,,0.06,,0.1,,,public_base_tier_estimated,2026-12-24,https://www.bitunix.com/
+cryptocom,Crypto.com,T3,cex,cryptocom,true,true,B,true,false,live,,0.05,,0.1,,,public_base_tier_estimated,2026-12-24,https://crypto.com/exchange
+pionex,Pionex,T3,cex,pionex,true,true,B,true,false,degraded_ws_origin_blocked,,0.05,,0.05,,,public_base_tier_estimated,2026-12-24,https://www.pionex.com/
+blofin,BloFin,T3,cex,blofin,true,false,A,true,false,live,,0.06,,,,,public_base_tier_estimated,2026-12-24,https://blofin.com/
+phemex,Phemex,T3,cex,phemex,true,true,B,true,false,live,,0.06,,0.1,,,public_base_tier_estimated,2026-12-24,https://phemex.com/
+bitfinex,Bitfinex,T3,cex,bitfinex,true,true,B,true,false,live,,0.065,,0.2,,,public_base_tier_estimated,2026-12-24,https://www.bitfinex.com/
+whitebit,WhiteBIT,T3,cex,whitebit,true,true,B,true,false,live,,0.055,,0.1,,,public_base_tier_estimated,2026-12-24,https://whitebit.com/
+bydfi,BYDFi,T3,cex,bydfi,true,false,B,false,true,unavailable_pending_recovery,,0.06,,,,,public_base_tier_estimated,2026-12-24,https://www.bydfi.com/
+bitrue,Bitrue,T3,cex,bitrue,true,true,B,true,false,live_per_symbol_rest,,0.05,,0.1,,,public_base_tier_estimated,2026-12-24,https://www.bitrue.com/
+ourbit,Ourbit,T3,cex,ourbit,true,true,B,true,false,live,,0.06,,0.1,,,public_base_tier_estimated,2026-12-24,https://www.ourbit.com/
+edgex,EdgeX,T4,dex,edgex,true,false,B,true,false,live_rest_v2,,0.038,,,,,public_base_tier_estimated,2026-12-24,https://www.edgex.exchange/
+paradex,Paradex,T4,dex,paradex,true,false,B,true,false,live_rest_ws_origin_blocked,,0.03,,,,,public_base_tier_estimated,2026-12-24,https://app.paradex.trade/
+extended,Extended,T4,dex,extended,true,false,B,true,false,live,,0.025,,,,,public_base_tier_estimated,2026-12-24,https://app.extended.exchange/
+gmx,GMX,T4,dex,gmx,true,false,C,true,false,live,,0.07,,,,,public_base_tier_estimated,2026-12-24,https://app.gmx.io/
+popdex,PopDEX,T4,dex,popdex,true,false,B,true,false,live_rest,,0.05,,,,,public_base_tier_estimated,2026-12-24,https://popdex.org/
+pacifica,Pacifica,T4,dex,pacifica,true,false,B,true,false,live,,0.04,,,,,public_base_tier_estimated,2026-12-24,https://app.pacifica.fi/
+apex,ApeX,T4,dex,apex,true,false,A,true,false,live,,0.05,,,,,public_base_tier_estimated,2026-12-24,https://omni.apex.exchange/
+variational,Variational,T4,dex,variational,true,false,C,true,false,live,,,,,,,public_base_tier_estimated,2026-12-24,https://omni.variational.io/
+gmtrade,GMTrade,T4,dex,gmtrade,true,false,C,false,true,unavailable_onchain_pool_only,,,,,,,public_base_tier_estimated,2026-12-24,https://gmtrade.xyz/
+ondo_perps,Ondo Perps,T4,dex,ondo_perps,true,false,B,true,false,live_tls13_required,,0.05,,,,,public_base_tier_estimated,2026-12-24,https://ondo.finance/
+qfex,QFEX,T4,dex,qfex,true,false,B,true,false,live_ws_only,,0.05,,,,,public_base_tier_estimated,2026-12-24,https://qfex.com/
+bybitfi,BybitFi,T5,cfd,bybit,true,false,C,false,true,no_public_cfd_feed,,,,,,,public_base_tier_estimated,2026-12-24,https://www.bybit.com/en/trade/tradfi
+gatefi,GateFi,T5,cfd,gate,true,false,C,false,true,live,,,,,,,public_base_tier_estimated,2026-12-24,https://www.gate.com/tradfi
+binance_alpha,Binance Alpha,T4,dex,binance_alpha,false,true,C,false,true,live,,,,0.1,,,public_base_tier_estimated,2026-12-27,https://www.binance.com/en/alpha
+okx_dex,OKX DEX,T4,dex,okx_dex,false,true,C,true,false,live,,,,0.15,,,public_base_tier_estimated,2026-12-27,https://www.okx.com/web3/dex

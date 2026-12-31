@@ -4,7 +4,7 @@
 
 | 中文 | English / 缩写 | 一句话理解 |
 | --- | --- | --- |
-| 51套利 | 51taoli / 51TaoLi | 本项目的中文常用称呼 |
+| 51套利研究组 | 51taoli | 本项目的公开品牌身份 |
 | 47 家交易所分级 | T1–T5 Venue Tiers | 行情端覆盖的 47 所（45 合约 + 31 现货）按核心度与类型分为 T1–T5 五级 |
 | 套利路线 | Arbitrage route | 指定产品、交易所和多空方向的两条腿 |
 | 跨交易所 | Cross-exchange | 两条腿来自不同交易所 |
@@ -31,7 +31,7 @@
 | 盘口深度 | Order-book depth | 不同价格档位可见的挂单数量 |
 | 监控 | Monitor / Alert | 按条件观察并推送提醒，不自动交易（Starter 25 条 / Pro 200 条） |
 | 充提 | Deposit / Withdrawal status | 交易所币种与网络的充值、提现开关状态 |
-| 个人交易端 | Self-hosted trading terminal | 运行在自己服务器上的独立节点（当前支持 15 所一键带入） |
+| 个人交易端 | Self-hosted trading terminal | 运行在自己服务器上的独立节点（42 所支持带入、5 所仅观察；带入不自动下单，实盘以权限为准） |
 | 暂无 | Unavailable / Missing (`null`) | 缺少当前可用事实，绝不代表零 |
 
 详细计算以[核心概念](CONCEPTS.md)、[资金费](FUNDING.md)和[历史与 20 档滑点试算](HISTORY-AND-BACKTEST.md)为准。

@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Cite this software for the integration examples. Cite market observations separately with source and UTC timestamp."
+type: software
+title: "51taoli: Cross-Exchange Market Research and MCP Integration Examples"
+authors:
+  - name: "51taoli / 51套利研究组"
+    website: "https://51taoli.com/"
+version: "2.0.0"
+repository-code: "https://github.com/yangshu2087/51taoli"
+url: "https://51taoli.com/en/mcp-api/"
+license: MIT
+keywords:
+  - market data
+  - funding rates
+  - cross-exchange spreads
+  - Model Context Protocol

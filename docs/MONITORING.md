@@ -1,10 +1,10 @@
 # 监控与通知：少盯盘，有变化再看
 
-[打开监控中心](https://51taoli.com/monitor) · [通知设置](https://51taoli.com/account?tab=notifications)
+[打开监控中心](https://51taoli.com/monitor/) · [通知设置](https://51taoli.com/account/?tab=notifications)
 
 ## 两步创建
 
-从[首页主榜](https://51taoli.com)或[资金费主榜](https://51taoli.com/funding)的具体路线点击「监控」，可自动预填做多/做空交易所与资产；也可以直接在监控中心新建规则。
+从[首页主榜](https://51taoli.com/)或[资金费主榜](https://51taoli.com/funding/)的具体路线点击「监控」，可自动预填做多/做空交易所与资产；也可以直接在监控中心新建规则。
 
 ![监控创建：对象与条件、提醒方式两步表单](../assets/screenshots/monitor-create.jpg)
 
@@ -53,6 +53,6 @@ flowchart TD
 
 ## 旧策略页面去哪了？
 
-原 S01–S50 策略目录已退出当前产品。持续观察路线请统一使用[监控中心](https://51taoli.com/monitor)，不要按旧截图寻找 S01/S02 的订阅入口。
+原 S01–S50 策略目录已退出当前产品。持续观察路线请统一使用[监控中心](https://51taoli.com/monitor/)，不要按旧截图寻找 S01/S02 的订阅入口。
 
 [订阅与额度说明](SUBSCRIPTION.md) · [Telegram 小助手](TELEGRAM.md) · [常见问题](FAQ.md)

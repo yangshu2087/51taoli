@@ -8,7 +8,7 @@ A wide cross-exchange spread is frequently a symptom of operational risk — sus
 
 For fast awareness across major movers, consume the public risk RSS or signals endpoint backed by the compact public `signals` snapshot:
 
-- **Core Risk Summary RSS:** `https://mcp.51taoli.com/rss/risk.xml`
+- **Core Risk Summary RSS:** `https://mcp.51taoli.com/rss/risk.xml?lang=en`
 - **Public Signals REST:** `curl -sS "https://mcp.51taoli.com/v1/signals?limit=10"`
 
 > **Scope note:** The public risk feed carries high-priority announcement and transfer-status highlights from the compact `signals` snapshot. For per-asset due diligence, use Layer 2 below.
@@ -59,12 +59,12 @@ Every AI prompt, script, and human operator consuming 51taoli risk data must res
 ## Combined Discovery → Risk → Monitor Workflow
 
 ```text
-1. Discover candidate   → scan_top_opportunities / scan_funding_arbitrage (Free or Pro)
+1. Discover candidate   → scan_top_opportunities / scan_funding_arbitrage (Free, Starter or Pro)
 2. Inspect exact route  → search_routes(asset=...) + get_route + get_settled_funding (Starter/Pro)
 3. Screen asset risks   → get_asset_risk_intel (Starter single-asset / Pro up to 20 assets)
-4. Verify & set alert   → open `details` (20-level slippage) / `monitor` link on https://51taoli.com
-5. Execute (optional)   → confirm independently in your own self-hosted 51taoli-trader node (15 supported venues)
+4. Verify & set alert   → open `details` (20-level slippage) / `monitor` link on https://51taoli.com/
+5. Import (optional)    → self-hosted node: 42 eligible, 5 observation-only. No auto-order; verify live permissions.
 ```
 
 - **Read-only guarantee:** 51taoli never places trades and never holds exchange API credentials.
-- **Data licensing:** Sample scripts are MIT-licensed for personal/internal use; commercial redistribution of 51taoli feeds or snapshots requires separate authorization.
+- **Data licensing:** Sample scripts are MIT-licensed; commercial redistribution of 51taoli feeds or snapshots requires separate authorization.

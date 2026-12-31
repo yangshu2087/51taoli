@@ -7,13 +7,18 @@ info:
     51taoli provides strictly read-only HTTP APIs covering **47 exchanges (45 perp + 31 spot, T1–T5)**:
 
     1. **Free Edge Layer (`https://mcp.51taoli.com`)**: Zero-auth Cloudflare Edge REST (`/v1/*`),
-       stateless Streamable HTTP MCP (`POST /mcp`, 3 tools), and channelized RSS 2.0 feeds (`/rss/*.xml`)
+       Streamable HTTP MCP (`POST /mcp`, 5 tools, read-only prompts and resources),
+       and three RSS 2.0 feeds (`/rss/*.xml`, append `?lang=en` for English).
+       Free tools: `get_data_status`, `scan_top_opportunities`, `scan_funding_arbitrage`,
+       `calculate_funding_payback` and `list_exchanges`. Free MCP scans accept `limit` 1–50
+       and no `scope` input (REST has its own limits). Scans are
        backed by low-latency shared snapshots (Top 200 & V2 summaries, no artificial delay).
     2. **Public Platform Directory (`https://api.51taoli.com/v2/public/exchanges`)**: Zero-auth canonical
        47-exchange metadata directory including T1–T5 classification, perp/spot support, orderbook tiers,
-       15-venue trader route-import capability, base taker fees, and `/go/<id>` official/partner rebate sync metadata.
+       base taker fees and self-hosted route import for 42 exchanges (5 observation-only).
+       Import never places orders; live execution depends on account and product permissions.
     3. **Paid Developer Layer (`https://api.51taoli.com`)**: Bearer-authenticated full-market REST
-       (`/developer/v1/*`, `/developer/v2/routes`) and Streamable HTTP MCP (`POST /developer/mcp`, 8 tools)
+       (`/developer/v1/*`, `/developer/v2/routes`) and Streamable HTTP MCP (`POST /developer/mcp`, Starter 7 tools / Pro 8 tools)
        bundled with Starter ($19/mo · $199/yr · 25 monitors · TG + 3 Feishu · 20 req/min · 1,500 req/UTC day)
        and Pro ($99/mo · $999/yr · 200 monitors · TG + 8 Feishu · 60 req/min · 15,000 req/UTC day).
        Listed quotas are personal upper caps subject to fair-use and global capacity protection.
@@ -24,11 +29,11 @@ info:
     - Standalone lending rate collection is disabled in V2 Phase 1 (`lending.available: false`).
     - Sample code in this repository is MIT-licensed; market data, snapshots, and feeds are **not** licensed for commercial redistribution.
   contact:
-    name: 51taoli Open Platform
-    url: https://51taoli.com/mcp-api
+    name: 51taoli / 51套利研究组
+    url: https://51taoli.com/mcp-api/
   license:
-    name: MIT (example code only; market data excludes commercial redistribution rights)
-    url: https://51taoli.com/subscription
+    name: MIT (examples, scripts and templates only; excludes market data)
+    url: https://github.com/yangshu2087/51taoli/blob/main/LICENSE
 
 servers:
   - url: https://mcp.51taoli.com
@@ -280,6 +285,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/RssExchangeFilter"
         - $ref: "#/components/parameters/RssVenueFilter"
+        - $ref: "#/components/parameters/RssLanguage"
       responses:
         "200":
           description: RSS 2.0 XML document containing V2 strong spread & funding signals.
@@ -310,6 +316,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/RssExchangeFilter"
         - $ref: "#/components/parameters/RssVenueFilter"
+        - $ref: "#/components/parameters/RssLanguage"
       responses:
         "200":
           description: RSS 2.0 XML document containing extreme native-interval funding opportunities.
@@ -341,6 +348,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/RssExchangeFilter"
         - $ref: "#/components/parameters/RssVenueFilter"
+        - $ref: "#/components/parameters/RssLanguage"
       responses:
         "200":
           description: RSS 2.0 XML document containing compact risk highlights.
@@ -364,12 +372,12 @@ paths:
     get:
       operationId: getPublicExchanges
       tags: [Public Platform REST]
-      summary: Read canonical 47-exchange directory, trader support, and dynamic /go/<id> metadata
+      summary: Read canonical 47-exchange directory, market types and route import eligibility
       description: |
         Zero-auth public endpoint shared by the 51taoli market web app and personal trading terminal.
-        Returns all **47 exchanges (45 perp + 31 spot, T1–T5)**, orderbook tiers, 15-venue trader route-import flags,
-        live operational status, base VIP0 taker fee schedules, and `/go/<id>` official/partner rebate sync metadata.
-        Specific rebate terms and eligibility are always subject to exchange confirmation and live display.
+        Returns all **47 exchanges (45 perp + 31 spot, T1–T5)**, orderbook tiers, operational status,
+        VIP0 fees and route import flags (42 eligible; 5 observation-only). Check both legs and
+        the self-hosted node's live permissions. Import does not place an order.
       responses:
         "200":
           description: "Canonical 47-exchange directory payload (`Cache-Control: public, max-age=60, s-maxage=300`, CORS enabled)."
@@ -898,6 +906,13 @@ paths:
 
 components:
   parameters:
+    RssLanguage:
+      name: lang
+      in: query
+      description: Append `?lang=en` for English feed text.
+      schema:
+        type: string
+        example: en
     RssExchangeFilter:
       name: exchange
       in: query
@@ -916,7 +931,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: td1.<account_id>.<secret>
-      description: Personal Starter or Pro API key managed at https://51taoli.com/mcp-api (signed-in users).
+      description: Personal Starter or Pro API key managed at https://51taoli.com/mcp-api/ (signed-in users).
 
   responses:
     Unauthorized:
@@ -990,34 +1005,11 @@ components:
         details:
           type: string
           format: uri
-          description: Canonical URL to route details & free 20-level orderbook slippage workbench on https://51taoli.com/arbitrage/?slug=... (or /funding?... / /?drawer=...).
+          description: Canonical URL to route details & free 20-level orderbook slippage workbench on https://51taoli.com/arbitrage/?slug=... (or /funding/?... / /?drawer=...).
         monitor:
           type: string
           format: uri
-          description: Absolute URL to pre-fill alert creation on https://51taoli.com/monitor?kind=route_opportunity&create=1&... (never auto-submits).
-
-    PublicExchangeRebate:
-      type: object
-      properties:
-        spot_pct:
-          type: [number, "null"]
-        perp_pct:
-          type: [number, "null"]
-        display_mode:
-          type: [string, "null"]
-          enum: [flat, up_to, variable, null]
-        cta_zh:
-          type: [string, "null"]
-        cta_en:
-          type: [string, "null"]
-        badge_zh:
-          type: [string, "null"]
-        badge_en:
-          type: [string, "null"]
-        note_zh:
-          type: [string, "null"]
-        note_en:
-          type: [string, "null"]
+          description: Absolute URL to pre-fill alert creation on https://51taoli.com/monitor/?kind=route_opportunity&create=1&... (never auto-submits).
 
     PublicExchangeItem:
       type: object
@@ -1032,10 +1024,7 @@ components:
         - orderbook_tier
         - trader_route_import_supported
         - operational_status
-        - go_redirect_path
         - official_url
-        - has_referral
-        - target_kind
         - icon_path
       properties:
         id:
@@ -1061,30 +1050,13 @@ components:
           enum: [A, B, C]
         trader_route_import_supported:
           type: boolean
-          description: Whether the personal trading terminal (`51taoli-trader`) currently supports one-click route import for this exchange (15 venues).
+          description: Whether the personal trading terminal (`51taoli-trader`) currently supports one-click route import for this exchange (42 exchanges; 5 observation-only).
         operational_status:
           type: string
           description: Operational state such as `live`, `degraded`, or `maintenance`.
-        go_redirect_path:
-          type: string
-          example: /go/binance
-          description: Unified redirect path on `go_redirect_origin` syncing official or latest partner rebate link.
         official_url:
           type: string
           format: uri
-        has_referral:
-          type: boolean
-        referral_code:
-          type: [string, "null"]
-        referral_url:
-          type: [string, "null"]
-        target_kind:
-          type: string
-          enum: [referral, official]
-        rebate:
-          oneOf:
-            - $ref: "#/components/schemas/PublicExchangeRebate"
-            - type: "null"
         base_taker_fee_pct:
           type: [object, "null"]
           description: Public VIP0 ordinary-account base taker fee schedule (`null` indicates spread-embedded or unsupported market type, never 0%).
@@ -1094,22 +1066,16 @@ components:
 
     PublicExchangesResponse:
       type: object
-      required: [schema_version, total, referral_count, trader_supported_count, go_redirect_origin, exchanges]
+      required: [schema_version, total, trader_supported_count, exchanges]
       properties:
         schema_version:
           type: string
         total:
           type: integer
           example: 47
-        referral_count:
-          type: integer
         trader_supported_count:
           type: integer
-          example: 15
-        go_redirect_origin:
-          type: string
-          format: uri
-          example: https://api.51taoli.com
+          example: 42
         exchanges:
           type: array
           items:

@@ -1,10 +1,10 @@
 # 主榜行情与 47 家交易所套利路线
 
-[打开主榜](https://51taoli.com) · [47 家交易所目录](https://51taoli.com/exchanges) · [路线公式](CONCEPTS.md)
+[打开主榜](https://51taoli.com/) · [47 家交易所目录](https://51taoli.com/exchanges/) · [路线公式](CONCEPTS.md)
 
 ## 先筛选，再展开 20 档盘口细看
 
-原独立行情列表页已统一合并至[首页主榜](https://51taoli.com)，无需登录即可筛选 **47 家交易所（45 合约 + 31 现货，覆盖 T1–T5 完整分类）** 的实时跨所路线：
+原独立行情列表页已统一合并至[首页主榜](https://51taoli.com/)，无需登录即可筛选 **47 家交易所（45 合约 + 31 现货，覆盖 T1–T5 完整分类）** 的实时跨所路线：
 
 | 区域 | 怎么读 |
 | --- | --- |
@@ -14,23 +14,23 @@
 | 常态开差 / 强信号 | 对照近期历史，提示高位偏离、突破前高、短时突升或指数偏离 |
 | 历史榜单 | 近 1 天、近 3 天的事后历史计算（Pro 解锁完整榜单），不是你的账户收益 |
 | 20 档滑点与规模 | 行内直接展开 20 档盘口吃单滑点净收益试算，并查看资金费、持仓量与成交额 |
-| 行内入口 | 路线详情、20 档滑点、监控预填，以及对支持的 15 所一键带入个人交易端 |
+| 行内入口 | 路线详情、20 档滑点、监控预填，以及对支持的 42 所一键带入个人交易端 |
 
 表格较宽时可以横向滚动；按指标排序，比逐行找数字更快。
 
 ## 47 家交易所分类与交易端实盘分层
 
-行情端覆盖全部 **47 家交易所**（45 合约 + 31 现货）；独立个人交易端当前支持 **15 家交易所一键带入**，其余交易所仅在行情端看盘、滑点试算与监控预警，后续将按实盘流动性与接口稳定性分波段接入交易端：
+行情覆盖 **47 家交易所（45 合约 / 31 现货）**；其中 **42 家**支持一键带入自托管交易端，**5 家仅观察**。带入不自动下单，能否实盘以节点版本、产品和账户权限为准。
 
 | 分类 | 数量 | 收录交易所 | 交易端一键带入支持 |
 | --- | --- | --- | --- |
 | **T1 核心** | 7 所 | Binance、OKX、Bybit、Bitget、Gate、Hyperliquid、Aster | 全部 7 所支持 |
-| **T2 扩展** | 9 所 | HTX、Kraken、Backpack、KuCoin、Nado、Arcus、Lighter、MEXC、Lighter RH | 前 8 所支持（Lighter RH 暂仅行情端看盘） |
-| **T3 补充 CEX** | 16 所 | BingX、CoinW、XT、LBank、Toobit、WEEX、Bitunix、Crypto.com、Pionex、BloFin、Phemex、Bitfinex、WhiteBIT、BYDFi、Bitrue、Ourbit | 行情端看盘（后续分波段接入） |
-| **T4 链上 / DEX / 衍生品** | 13 所 | EdgeX、Paradex、Extended、GMX、PopDEX、Pacifica、ApeX、Variational、GMTrade、Ondo Perps、QFEX、Binance Alpha、OKX DEX | 行情端看盘（后续分波段接入） |
-| **T5 生态专区** | 2 所 | BybitFi、GateFi | 行情端看盘（后续分波段接入） |
+| **T2 扩展** | 9 所 | HTX、Kraken、Backpack、KuCoin、Nado、Arcus、Lighter、MEXC、Lighter RH | 全部 9 所支持 |
+| **T3 补充 CEX** | 16 所 | BingX、CoinW、XT、LBank、Toobit、WEEX、Bitunix、Crypto.com、Pionex、BloFin、Phemex、Bitfinex、WhiteBIT、BYDFi、Bitrue、Ourbit | 除 BYDFi 外均支持 |
+| **T4 链上 / DEX / 衍生品** | 13 所 | EdgeX、Paradex、Extended、GMX、PopDEX、Pacifica、ApeX、Variational、GMTrade、Ondo Perps、QFEX、Binance Alpha、OKX DEX | 除 GMTrade、Binance Alpha 外均支持 |
+| **T5 生态专区** | 2 所 | BybitFi、GateFi | 均仅观察 |
 
-- **统一的 47 家交易所页面与合作返佣：** 行情端与交易端统一通过 [47 家交易所页面](https://51taoli.com/exchanges)（及公开接口 `GET https://api.51taoli.com/v2/public/exchanges`）展示各所在线状态、盘口档位与 VIP0 基础吃单费率，支持 `/go/<id>` 官网/最新合作返佣自动同步，具体返佣与适用规则以交易所确认及页面实时展示为准。
+在[交易所目录](https://51taoli.com/exchanges/)核对状态、深度和基础费率。`GET https://api.51taoli.com/v2/public/exchanges` 的 `trader_route_import_supported` 仅表示该所支持带入，不代表所有产品可交易。
 
 ## 行情信号表示什么？
 
@@ -48,4 +48,4 @@
 2. **名义美元比较不等于兑换。** 页面保留两腿原计价币，并在稳定币偏离超过 0.30% 时触发脱锚熔断保护，但不代表账户资金能够直接通用。
 3. **有报价不代表能按任意金额成交。** 务必使用免费的 **20 档盘口吃单滑点试算** 核对目标金额的真实吃单均价与退出成本。
 
-[看资金费](FUNDING.md) · [看历史与滑点试算](HISTORY-AND-BACKTEST.md) · [个人交易端 15 所说明](TRADER.md) · [数据问题排查](DATA-PRINCIPLES.md)
+[看资金费](FUNDING.md) · [看历史与滑点试算](HISTORY-AND-BACKTEST.md) · [个人交易端 42 所说明](TRADER.md) · [数据问题排查](DATA-PRINCIPLES.md)

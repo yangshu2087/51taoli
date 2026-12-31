@@ -1,0 +1,10 @@
+# 51taoli / 51套利研究组 — Codex CLI MCP configuration (~/.codex/config.toml)
+# Free Edge Remote (no API key, 5 read-only tools, limit 1-50, no scope)
+[mcp_servers.taoli]
+url = "https://mcp.51taoli.com/mcp"
+
+# Optional: Paid Developer MCP (Starter 7 tools / Pro 8 tools).
+# Export TAOLI_API_KEY in your local shell; never commit real keys.
+# [mcp_servers.taoli-paid]
+# url = "https://api.51taoli.com/developer/mcp"
+# bearer_token_env_var = "TAOLI_API_KEY"
