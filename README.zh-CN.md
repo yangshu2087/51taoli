@@ -32,7 +32,7 @@
 | ChatGPT | 若工作区允许，在 Settings → Apps → Advanced settings 启用 Developer mode，创建自定义应用，填写免费 MCP URL，选择 No authentication。 |
 | 通用 MCP | 选择 Streamable HTTP，填免费 URL，不加鉴权头；初始化后调用 `tools/list`。 |
 
-**Claude Desktop 本地桥接备选**：安装 Node.js 和 `npx`，将以下条目合并到 `claude_desktop_config.json` 后重启。与 Connectors 二选一。
+**Claude Desktop 本地桥接备选**：安装 Node.js 和 `npx`，将以下条目合并到 `claude_desktop_config.json` 后重启（也可使用本仓零依赖官方桥接包 [`packages/mcp-bridge/`](packages/mcp-bridge/README.md)，通过 `npx -y @51taoli/mcp-bridge` 或 `node packages/mcp-bridge/bin/taoli-mcp-bridge.mjs` 运行）。与 Connectors 二选一。
 
 ```json
 {"mcpServers":{"taoli":{"command":"npx","args":["-y","mcp-remote","https://mcp.51taoli.com/mcp"]}}}
@@ -126,6 +126,7 @@ curl -sS "https://api.51taoli.com/developer/v2/routes?asset=BTC&limit=5" \
 | [`examples/n8n.json`](examples/n8n.json) | 可直接导入的 n8n 工作流模板（三路 RSS → Telegram / Discord 社群播报） |
 | [`examples/n8n-risk-radar.json`](examples/n8n-risk-radar.json) | 生产级 n8n 模板：47 所充提暂停与核心风险 RSS 雷达（投递后确认防漏播） |
 | [`examples/n8n-daily-digest.json`](examples/n8n-daily-digest.json) | 生产级 n8n 模板：每日资金费极值汇总播报（保留原始周期，投递后确认防漏播） |
+| [`packages/mcp-bridge/README.md`](packages/mcp-bridge/README.md) | 零依赖只读 `npx` stdio→HTTP 透传桥接包（[`taoli-mcp-bridge.mjs`](packages/mcp-bridge/bin/taoli-mcp-bridge.mjs)），仅白名单放行官方免费/付费 MCP 端点 |
 | [`examples/clients/README.md`](examples/clients/README.md) | 6 大 MCP 客户端独立配置文件（Claude Code / Claude Desktop / Cursor / Codex CLI / ChatGPT / 通用 MCP） |
 | [`tools/README.md`](tools/README.md) | 零依赖精确十进制套利复算工具库（[`tools/arbitrage_math.py`](tools/arbitrage_math.py) 与 [`tools/arbitrage_math.ts`](tools/arbitrage_math.ts) 含单测）：开清差、20 档盘口 VWAP 滑点、跨周期资金费回本与稳定币汇差拆分 |
 | [`datasets/DATASET_CARD.md`](datasets/DATASET_CARD.md) | 零商业推广链 47 所纯研究公开数据集（[`exchanges_47_research.csv`](datasets/exchanges_47_research.csv)、[`exchanges_47_research.json`](datasets/exchanges_47_research.json)）与 Kaggle 一键验真 Notebook（[`kaggle_verify.ipynb`](datasets/kaggle_verify.ipynb)） |
@@ -167,7 +168,7 @@ curl -sS "https://api.51taoli.com/developer/v2/routes?asset=BTC&limit=5" \
 
 ## 官方入口
 
-51taoli / 51套利研究组 · [X](https://x.com/51taoli) · [YouTube](https://www.youtube.com/@51taoli) · [官网手册](https://51taoli.com/guides/) · [资金费](https://51taoli.com/funding/) · [英文开放平台](https://51taoli.com/en/mcp-api/)
+51taoli / 51套利研究组 · [X](https://x.com/51taoli) · [YouTube](https://www.youtube.com/@51taoli) · [9 款免费计算器](https://51taoli.com/tools/) · [竞品工具对比](https://51taoli.com/compare/tools/) · [热门币种](https://51taoli.com/coins/) · [English Coins](https://51taoli.com/en/coins/) · [交易所对比](https://51taoli.com/compare/) · [English Compare](https://51taoli.com/en/compare/) · [官网手册](https://51taoli.com/guides/) · [资金费](https://51taoli.com/funding/) · [英文开放平台](https://51taoli.com/en/mcp-api/)
 
 [Formulas](docs/en/FORMULAS.md) · [47 exchanges](docs/en/EXCHANGES-47.md) · [FAQ](docs/en/FAQ.md)
 

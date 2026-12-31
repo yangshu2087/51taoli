@@ -89,7 +89,8 @@
               "domain": {"type": "string", "enum": ["all", "crypto", "tradfi"], "default": "all", "description": "Free Edge domain filter."},
               "venue": {"type": "string"},
               "view": {"type": "string", "enum": ["pairs", "single"], "default": "pairs"},
-              "min_net_rate_pct": {"type": "number", "description": "Free Edge minimum net rate filter (%)."},
+              "min_net_rate_pct": {"type": "number", "description": "Minimum signed rate, or minimum magnitude when sort_mode is abs_desc (%)."},
+              "sort_mode": {"type": "string", "enum": ["signed_desc", "abs_desc"], "default": "signed_desc", "description": "Free Edge funding sort mode: signed_desc (highest signed carry) or abs_desc (largest magnitude)."},
               "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 10}
             },
             "additionalProperties": false
@@ -97,15 +98,53 @@
         },
         {
           "name": "calculate_funding_payback",
-          "description": "Estimate payback hours using native intervals and costs. Read inputSchema from tools/list before calling.",
+          "description": "Estimate payback hours using native settlement intervals and four-leg VIP0 or custom taker fees (no order book slippage; not settled returns). Rejects spot-only routes and non-zero funding on spot legs.",
           "tiers": ["free"],
-          "annotations": {"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false}
+          "annotations": {"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "net_funding_rate_pct": {"type": "number", "description": "Net funding rate per original interval (%), not annualized."},
+              "interval_hours": {"type": "number", "exclusiveMinimum": 0, "description": "Original settlement interval in hours for net_funding_rate_pct."},
+              "long_rate_pct": {"type": "number", "description": "Long leg native-interval funding rate (%)."},
+              "short_rate_pct": {"type": "number", "description": "Short leg native-interval funding rate (%)."},
+              "long_interval_hours": {"type": "number", "exclusiveMinimum": 0, "description": "Long leg native settlement interval in hours."},
+              "short_interval_hours": {"type": "number", "exclusiveMinimum": 0, "description": "Short leg native settlement interval in hours."},
+              "open_spread_pct": {"type": "number", "description": "Signed opening spread before fees (%)."},
+              "long_exchange": {"type": "string", "description": "Long leg exchange ID for VIP0 taker fee lookup."},
+              "short_exchange": {"type": "string", "description": "Short leg exchange ID for VIP0 taker fee lookup."},
+              "long_market": {"type": "string", "enum": ["perp", "spot"], "default": "perp"},
+              "short_market": {"type": "string", "enum": ["perp", "spot"], "default": "perp"},
+              "long_taker_fee_pct": {"type": "number", "minimum": 0, "description": "Custom long leg taker fee (%)."},
+              "short_taker_fee_pct": {"type": "number", "minimum": 0, "description": "Custom short leg taker fee (%)."}
+            },
+            "required": ["open_spread_pct"],
+            "oneOf": [
+              {"required": ["net_funding_rate_pct"]},
+              {"required": ["long_rate_pct", "short_rate_pct", "long_interval_hours", "short_interval_hours"]}
+            ],
+            "allOf": [
+              {"anyOf": [{"required": ["long_exchange"]}, {"required": ["long_taker_fee_pct"]}]},
+              {"anyOf": [{"required": ["short_exchange"]}, {"required": ["short_taker_fee_pct"]}]}
+            ],
+            "additionalProperties": false
+          }
         },
         {
           "name": "list_exchanges",
-          "description": "Read market coverage and route import eligibility. Read inputSchema from tools/list before calling.",
+          "description": "Filter 47 monitored exchanges (45 derivatives / 31 spot) by venue category, market support, and self-hosted Trader route import eligibility (42 eligible / 5 observation-only). VIP0 fees in percent; unavailable fees are null.",
           "tiers": ["free"],
-          "annotations": {"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false}
+          "annotations": {"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "type": {"type": "string", "enum": ["cex", "dex", "cfd"], "description": "Filter by venue category."},
+              "market": {"type": "string", "enum": ["perp", "spot"], "description": "Filter by derivatives or spot coverage."},
+              "trader_import_supported": {"type": "boolean", "description": "Filter by self-hosted terminal route import eligibility."},
+              "search": {"type": "string", "minLength": 1, "maxLength": 64, "description": "Case-insensitive venue ID or name substring filter."}
+            },
+            "additionalProperties": false
+          }
         }
       ]
     },

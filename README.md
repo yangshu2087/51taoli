@@ -32,7 +32,7 @@
 | ChatGPT | If enabled for your workspace, turn on Developer mode under Settings → Apps → Advanced settings. Create a custom app with the free MCP URL and **No authentication**. |
 | Generic MCP | Select Streamable HTTP, set the free URL without headers, initialize, then request `tools/list`. |
 
-**Claude Desktop stdio alternative** (Node.js and `npx` required): merge this entry into `claude_desktop_config.json` and restart Desktop. Do not configure both paths.
+**Claude Desktop stdio alternative** (Node.js and `npx` required): merge this entry into `claude_desktop_config.json` and restart Desktop (or use the zero-dependency first-party [`@51taoli/mcp-bridge`](packages/mcp-bridge/README.md) via `npx -y @51taoli/mcp-bridge` / `node packages/mcp-bridge/bin/taoli-mcp-bridge.mjs`). Do not configure both paths.
 
 ```json
 {"mcpServers":{"taoli":{"command":"npx","args":["-y","mcp-remote","https://mcp.51taoli.com/mcp"]}}}
@@ -126,6 +126,7 @@ This repository (`51taoli-public`) is the **single official open integration hub
 | [`examples/n8n.json`](examples/n8n.json) | Importable n8n workflow template (3-feed RSS → Telegram / Discord community broadcast) |
 | [`examples/n8n-risk-radar.json`](examples/n8n-risk-radar.json) | Production n8n template: 47-venue transfer/risk RSS radar with post-delivery confirmation |
 | [`examples/n8n-daily-digest.json`](examples/n8n-daily-digest.json) | Production n8n template: daily extreme funding digest with post-delivery confirmation |
+| [`packages/mcp-bridge/README.md`](packages/mcp-bridge/README.md) | Zero-dependency read-only `npx` stdio-to-Streamable-HTTP bridge ([`taoli-mcp-bridge.mjs`](packages/mcp-bridge/bin/taoli-mcp-bridge.mjs)) strictly allowlisting official free & paid MCP remotes |
 | [`examples/clients/README.md`](examples/clients/README.md) | Standalone MCP client configs for Claude Code, Claude Desktop, Cursor, Codex CLI, ChatGPT, and Generic MCP |
 | [`tools/README.md`](tools/README.md) | Zero-dependency exact-decimal arbitrage math library ([`tools/arbitrage_math.py`](tools/arbitrage_math.py) & [`tools/arbitrage_math.ts`](tools/arbitrage_math.ts) + unit tests): spreads, 20-level VWAP slippage, cross-interval funding payback, and stablecoin FX decomposition |
 | [`datasets/DATASET_CARD.md`](datasets/DATASET_CARD.md) | Zero-commercial-link 47-exchange research dataset ([`exchanges_47_research.csv`](datasets/exchanges_47_research.csv), [`exchanges_47_research.json`](datasets/exchanges_47_research.json)) & Kaggle verification notebook ([`kaggle_verify.ipynb`](datasets/kaggle_verify.ipynb)) |
@@ -167,7 +168,7 @@ This repository (`51taoli-public`) is the **single official open integration hub
 
 ## Official Links
 
-51taoli / 51套利研究组 · [X](https://x.com/51taoli) · [YouTube](https://www.youtube.com/@51taoli) · [English MCP hub](https://51taoli.com/en/mcp-api/) · [Guides](https://51taoli.com/guides/) · [Funding](https://51taoli.com/funding/)
+51taoli / 51套利研究组 · [X](https://x.com/51taoli) · [YouTube](https://www.youtube.com/@51taoli) · [English MCP hub](https://51taoli.com/en/mcp-api/) · [9 Free Calculators](https://51taoli.com/en/tools/) · [Tool Comparisons](https://51taoli.com/en/compare/tools/) · [Coins](https://51taoli.com/en/coins/) · [Exchange Comparisons](https://51taoli.com/en/compare/) · [Guides](https://51taoli.com/guides/) · [Funding](https://51taoli.com/funding/)
 
 [Formulas](docs/en/FORMULAS.md) · [47 exchanges](docs/en/EXCHANGES-47.md) · [FAQ](docs/en/FAQ.md)
 

@@ -112,7 +112,7 @@
         "url": "={{ $env.DISCORD_WEBHOOK_URL }}",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ content: $json.text.slice(0, 1950) }) }}",
+        "jsonBody": "={{ JSON.stringify({ content: $json.text.length <= 1950 ? $json.text : $json.text.slice(0, 1830) + '\\n... (truncated for Discord 2000-char limit)\\nFull Desk: https://51taoli.com/funding/ | Read-only; missing != zero.' }) }}",
         "options": {
           "timeout": 10000,
           "response": {
@@ -253,6 +253,6 @@
   },
   "meta": {
     "templateCredsSetupCompleted": false,
-    "notes": "Post-delivery confirmation + same-day auto-retry pattern: polls hourly in UTC, generates one digest per UTC day starting at 08:00 UTC strictly capped at <= 3,800 characters (safe under Telegram's 4,096-character limit), buffers in staticData.pendingDigest on transient delivery failure, and commits confirmedDigests/confirmedItemIds ONLY upon an explicit positive HTTP 2xx / Telegram ok:true receipt. MIT template; see DATA-NOTICE.md."
+    "notes": "Post-delivery confirmation + same-day auto-retry pattern: polls hourly in UTC, generates one digest per UTC day starting at 08:00 UTC strictly capped at <= 3,800 characters (safe under Telegram's 4,096-character limit), buffers in staticData.pendingDigest on transient delivery failure, and commits confirmedDigests/confirmedItemIds ONLY upon an explicit positive HTTP 2xx / Telegram ok:true receipt. Optional Discord node enforces a <= 1,950-character truncation with preserved disclaimer (if using Discord as primary channel, you may also lower MAX_CHARS to 1900 in Build Daily Funding Digest). MIT template; see DATA-NOTICE.md."
   }
 }

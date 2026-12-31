@@ -143,6 +143,11 @@ def check_card(card):
         props = tools[name]['inputSchema']['properties']
         if 'scope' in props or props['limit']['maximum'] != 50:
             errors.append(f'server-card.json: wrong free scan parameters for {name}')
+    if tools['scan_funding_arbitrage']['inputSchema']['properties'].get('sort_mode', {}).get('enum') != ['signed_desc', 'abs_desc']:
+        errors.append('server-card.json: free scan_funding_arbitrage must declare sort_mode (signed_desc/abs_desc)')
+    for name, tool in tools.items():
+        if not isinstance(tool.get('inputSchema'), dict):
+            errors.append(f'server-card.json: free tool {name} must include inputSchema')
     for tier, count in [('starter', 7), ('pro', 8)]:
         if len({t['name'] for t in paid['tools'] if tier in t['tiers']}) != count:
             errors.append(f'server-card.json: expected {count} {tier} tools')
@@ -332,6 +337,18 @@ def check_workflow_daily_digest(workflow):
     check_n8n_topology('examples/n8n-daily-digest.json', workflow, 'prepare-daily-digest', 'deliver-telegram', 'confirm-digest-delivered')
     if workflow.get('settings', {}).get('timezone') != 'UTC':
         errors.append('examples/n8n-daily-digest.json: settings.timezone must be UTC')
+    discord, = [n for n in workflow['nodes'] if n['id'] == 'deliver-discord']
+    discord_expr = str(discord.get('parameters', {}).get('jsonBody', ''))
+    if '1950' not in discord_expr:
+        errors.append('examples/n8n-daily-digest.json: optional Discord node must enforce <= 1950-char truncation')
+    else:
+        inner = discord_expr.removeprefix('={{').removesuffix('}}').strip()
+        dcheck = subprocess.run(
+            ['node', '-e', f'const $json={{text:"A".repeat(3800)}}; const p=JSON.parse({inner}); if(p.content.length>1950) process.exit(1);'],
+            text=True, capture_output=True,
+        )
+        if dcheck.returncode:
+            errors.append('examples/n8n-daily-digest.json: optional Discord truncation exceeds 1950 chars on 3800-char input')
     prep, = [n for n in workflow['nodes'] if n['id'] == 'prepare-daily-digest']
     ack, = [n for n in workflow['nodes'] if n['id'] == 'confirm-digest-delivered']
     payload = json.dumps({'prep': prep['parameters']['jsCode'], 'ack': ack['parameters']['jsCode']})
@@ -481,19 +498,43 @@ def check_datasets():
                 errors.append(f'datasets: {vid}.{fee_col} must be null or > 0 (got {fv!r})')
 
         parts = urlsplit(str(j_row['official_url']))
-        if parts.scheme != 'https' or not parts.netloc or parts.query or parts.fragment or PROMO_URL_PATH.search(parts.path):
+        decoded_path = unquote(unquote(parts.path))
+        if (
+            parts.scheme != 'https'
+            or not parts.netloc
+            or parts.query
+            or parts.fragment
+            or PROMO_URL_PATH.search(parts.path)
+            or PROMO_URL_PATH.search(decoded_path)
+        ):
             errors.append(f'datasets: non-clean official_url for {vid}: {j_row["official_url"]}')
 
     if len(seen_ids) != 47:
         errors.append(f'datasets: expected 47 unique exchange_id values, got {len(seen_ids)}')
 
-    # Verify canonical 47 / 45 / 31 / 42 / 5 counts and JSON summary block.
+    # Verify canonical 47 / 45 / 31 / 42 / 5 counts, non-null taker fee counts across CSV & JSON, and JSON summary block.
     perp_n = sum(1 for r in json_rows if r['perp_supported'] is True)
     spot_n = sum(1 for r in json_rows if r['spot_supported'] is True)
     imp_n = sum(1 for r in json_rows if r['trader_route_import_supported'] is True)
     obs_set = {r['exchange_id'] for r in json_rows if r['observation_only'] is True}
     if (perp_n, spot_n, imp_n) != (45, 31, 42) or obs_set != OBSERVATION_VENUES:
         errors.append(f'datasets: unexpected coverage counts {(perp_n, spot_n, imp_n, sorted(obs_set))}')
+
+    csv_fee_counts = {
+        'perp': sum(1 for r in csv_rows if r['vip0_perp_taker_fee_pct'] != ''),
+        'spot': sum(1 for r in csv_rows if r['vip0_spot_taker_fee_pct'] != ''),
+        'tradfi': sum(1 for r in csv_rows if r['vip0_tradfi_spot_taker_fee_pct'] != ''),
+        'cfd': sum(1 for r in csv_rows if r['vip0_cfd_taker_fee_pct'] != ''),
+    }
+    json_fee_counts = {
+        'perp': sum(1 for r in json_rows if r['vip0_perp_taker_fee_pct'] is not None),
+        'spot': sum(1 for r in json_rows if r['vip0_spot_taker_fee_pct'] is not None),
+        'tradfi': sum(1 for r in json_rows if r['vip0_tradfi_spot_taker_fee_pct'] is not None),
+        'cfd': sum(1 for r in json_rows if r['vip0_cfd_taker_fee_pct'] is not None),
+    }
+    expected_fee_counts = {'perp': 41, 'spot': 31, 'tradfi': 3, 'cfd': 0}
+    if csv_fee_counts != expected_fee_counts or json_fee_counts != expected_fee_counts:
+        errors.append(f'datasets: unexpected populated taker fee counts csv={csv_fee_counts} json={json_fee_counts}')
 
     summary = json_doc.get('summary', {})
     expected_summary = {
@@ -521,9 +562,10 @@ def check_datasets():
         if cell.get('cell_type') == 'code':
             src = ''.join(cell.get('source', []))
             try:
-                ast.parse(src)
-            except SyntaxError as exc:
-                errors.append(f'datasets/kaggle_verify.ipynb: code cell {idx} syntax error: {exc}')
+                tree = ast.parse(src)
+                compile(tree, f'datasets/kaggle_verify.ipynb#cell-{idx}', 'exec')
+            except (SyntaxError, ValueError) as exc:
+                errors.append(f'datasets/kaggle_verify.ipynb: code cell {idx} syntax/compile error: {exc}')
             code_sources.append(src)
     joined_code = '\n'.join(code_sources)
     for token in ('/kaggle/input', 'exchanges_47_research.csv', 'vip0_perp_maker_fee_pct', '== 47', '== 45', '== 31', '== 42', '== 5'):
@@ -559,8 +601,39 @@ def check_client_configs():
             errors.append(f'examples/clients/{filename}: expected free MCP URL {FREE_URL}')
 
 
+def check_mcp_bridge():
+    bridge_dir = ROOT / 'packages' / 'mcp-bridge'
+    pkg_path = bridge_dir / 'package.json'
+    bin_path = bridge_dir / 'bin' / 'taoli-mcp-bridge.mjs'
+    test_path = bridge_dir / 'test' / 'bridge.test.mjs'
+    readme_path = bridge_dir / 'README.md'
+
+    for path in (pkg_path, bin_path, test_path, readme_path):
+        if not path.is_file():
+            errors.append(f'packages/mcp-bridge: missing required file {path.relative_to(ROOT)}')
+            return
+
+    pkg = json.loads(pkg_path.read_text(encoding='utf-8'))
+    if pkg.get('license') != 'MIT':
+        errors.append('packages/mcp-bridge/package.json: license must be MIT')
+    if pkg.get('dependencies'):
+        errors.append('packages/mcp-bridge/package.json: must have zero external dependencies')
+    bin_entry = (pkg.get('bin') or {}).get('taoli-mcp-bridge')
+    if not bin_entry or not (bridge_dir / bin_entry).is_file():
+        errors.append('packages/mcp-bridge/package.json: bin.taoli-mcp-bridge target missing')
+
+    bin_text = bin_path.read_text(encoding='utf-8')
+    if FREE_URL not in bin_text or PAID_URL not in bin_text:
+        errors.append('packages/mcp-bridge/bin/taoli-mcp-bridge.mjs: must allowlist official free and paid MCP URLs')
+
+    for script in (bin_path, test_path):
+        res = subprocess.run(['node', '--check', str(script)], text=True, capture_output=True)
+        if res.returncode:
+            errors.append(f'{script.relative_to(ROOT)}: syntax check failed\n{res.stderr}')
+
+
 errors = []
-SCAN_SUFFIXES = {'.md', '.txt', '.json', '.yaml', '.yml', '.cff', '.py', '.ts', '.sh', '.csv', '.ipynb', '.toml'}
+SCAN_SUFFIXES = {'.md', '.txt', '.json', '.yaml', '.yml', '.cff', '.py', '.ts', '.mjs', '.sh', '.csv', '.ipynb', '.toml'}
 for page in ROOT.rglob('*'):
     relative = page.relative_to(ROOT)
     if '.git' in relative.parts or relative.parts[:2] == ('docs', 'history'):
@@ -599,6 +672,11 @@ try:
 except (OSError, ValueError) as exc:
     errors.append(f'examples/clients: {exc}')
 
+try:
+    check_mcp_bridge()
+except (OSError, ValueError, KeyError) as exc:
+    errors.append(f'packages/mcp-bridge: {exc}')
+
 links = 0
 images = set()
 for page in FILES:
@@ -627,5 +705,5 @@ if errors:
     sys.exit(1)
 print(
     f'OK: {len(FILES)} Markdown files, {links} local references, {len(images)} referenced images; '
-    f'MCP, datasets (47 venues CSV+JSON parity), 6 client configs (incl. TOML), and {len(N8N_CHECKERS)} n8n post-delivery ack workflows passed'
+    f'MCP, mcp-bridge, datasets (47 venues CSV+JSON parity), 6 client configs (incl. TOML), and {len(N8N_CHECKERS)} n8n post-delivery ack workflows passed'
 )

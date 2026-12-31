@@ -1,0 +1,36 @@
+{
+  "name": "@51taoli/mcp-bridge",
+  "version": "1.0.0",
+  "description": "Zero-dependency read-only stdio-to-Streamable-HTTP bridge for 51taoli MCP remotes (47 exchanges).",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "taoli-mcp-bridge": "./bin/taoli-mcp-bridge.mjs"
+  },
+  "files": [
+    "bin/",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/bridge.test.mjs"
+  },
+  "dependencies": {},
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "51taoli",
+    "arbitrage",
+    "funding-rate",
+    "stdio-bridge",
+    "read-only"
+  ],
+  "homepage": "https://51taoli.com/en/mcp-api/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yangshu2087/51taoli.git",
+    "directory": "packages/mcp-bridge"
+  }
+}
