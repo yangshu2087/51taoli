@@ -61,7 +61,7 @@ export function sanitizeDeep(value, apiKey = null) {
   if (value && typeof value === "object") {
     const out = {};
     for (const [k, v] of Object.entries(value)) {
-      out[k] = sanitizeDeep(v, apiKey);
+      out[sanitizeSecretText(k, apiKey)] = sanitizeDeep(v, apiKey);
     }
     return out;
   }

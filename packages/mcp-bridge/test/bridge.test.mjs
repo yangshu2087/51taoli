@@ -280,7 +280,7 @@ test("paid mode redacts secrets deeply (200 & 401), blocks redirects, and enforc
               error: {
                 code: -32002,
                 message: `Rejected key ${secret}`,
-                data: { echo: `Bearer ${secret}`, nested: [{ raw: secret }] },
+                data: { echo: `Bearer ${secret}`, [secret]: "invalid", nested: [{ raw: secret }] },
               },
             }),
           );
@@ -343,6 +343,7 @@ test("paid mode redacts secrets deeply (200 & 401), blocks redirects, and enforc
       });
       assert.equal(rpc200Err.error.code, -32002);
       assert.equal(JSON.stringify(rpc200Err).includes(secret), false);
+      assert.equal(rpc200Err.error.data["[REDACTED]"], "invalid");
       assert.match(rpc200Err.error.data.nested[0].raw, /\[REDACTED\]/);
 
       // 6. HTTP 302 redirects are blocked (redirect: "error").
