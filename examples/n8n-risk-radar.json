@@ -1,0 +1,242 @@
+{
+  "name": "51taoli 47-Exchange Risk & Transfer Suspension Radar (Post-Delivery Ack)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Every 5 Minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        180,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://mcp.51taoli.com/v1/status",
+        "options": {
+          "timeout": 8000
+        }
+      },
+      "id": "fetch-status",
+      "name": "Check Snapshot Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        420,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://mcp.51taoli.com/rss/risk.xml"
+      },
+      "id": "rss-risk",
+      "name": "RSS: 47-Venue Risk & Transfers",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        420,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 2
+      },
+      "id": "merge-status-risk",
+      "name": "Merge Status & Risk Feed",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Read-only dedup against confirmedIds; confirmation happens ONLY after delivery succeeds.\nconst staticData = $getWorkflowStaticData('global');\nconst confirmed = new Set(Array.isArray(staticData.confirmedIds) ? staticData.confirmedIds : []);\nconst inputs = $input.all();\n\nlet statusPayload = null;\nlet statusUnavailable = false;\nconst feedItems = [];\nfor (const item of inputs) {\n  const d = item.json || {};\n  if (d.overall_status !== undefined || d.snapshots !== undefined || d.expires_at_ms !== undefined) {\n    statusPayload = d;\n  } else if (d.error !== undefined && d.guid === undefined && d.title === undefined && d.link === undefined) {\n    statusUnavailable = true;\n  } else {\n    feedItems.push(d);\n  }\n}\n\nif (statusUnavailable) {\n  return [];\n}\nif (statusPayload) {\n  const expired = statusPayload.expires_at_ms != null && Number(statusPayload.expires_at_ms) <= Date.now();\n  if (statusPayload.overall_status === 'unavailable' || statusPayload.stale === true || expired) {\n    return [];\n  }\n}\n\nconst degraded = Boolean(statusPayload && (statusPayload.overall_status === 'degraded' || statusPayload.mode === 'degraded'));\nconst urgentPattern = /suspend|pause|halt|delist|maintenance|withdraw|deposit|暂停|停止|维护|下架|充提/i;\nconst batchSeen = new Set();\nconst candidates = [];\n\nfor (const d of feedItems) {\n  const ackId = String(d.guid || d.id || d.link || d.title || '').trim();\n  if (!ackId || confirmed.has(ackId) || batchSeen.has(ackId)) continue;\n  batchSeen.add(ackId);\n\n  const title = String(d.title || '51taoli Risk Notice').trim();\n  const summary = String(d.contentSnippet || d.content || '').replace(/\\s+/g, ' ').trim().slice(0, 320);\n  const link = String(d.link || 'https://51taoli.com/').trim();\n  const pubDate = String(d.isoDate || d.pubDate || '').trim();\n  const severity = urgentPattern.test(`${title} ${summary}`) ? 'HIGH' : 'INFO';\n\n  candidates.push({ ackId, guid: ackId, severity, title, summary, link, pubDate });\n}\n\ncandidates.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === 'HIGH' ? -1 : 1));\n\nreturn candidates.slice(0, 5).map((item) => {\n  const lines = [\n    `[51taoli Risk Radar | ${item.severity}] ${item.title}`,\n    degraded ? 'Status: DEGRADED snapshot — verify directly on exchange before acting.' : null,\n    item.summary || null,\n    `Published: ${item.pubDate || 'N/A'}`,\n    `Details: ${item.link}`,\n    'Read-only risk summary across 47 venues. Missing != zero risk. Verify deposit/withdrawal status directly on exchange. 只读风控摘要，缺失不等于无风险，请以交易所实时充提页为准。'\n  ].filter(Boolean);\n  return {\n    json: {\n      ackId: item.ackId,\n      guid: item.guid,\n      severity: item.severity,\n      title: item.title,\n      link: item.link,\n      pubDate: item.pubDate,\n      text: lines.join('\\n')\n    }\n  };\n});"
+      },
+      "id": "prepare-risk-alerts",
+      "name": "Filter Unseen & Format Risk Radar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{$env.TELEGRAM_BOT_TOKEN}}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $env.TELEGRAM_CHAT_ID, text: $json.text, disable_web_page_preview: true }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "deliver-telegram",
+      "name": "Send to Telegram (Default)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        1160,
+        200
+      ],
+      "disabled": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.DISCORD_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ content: $json.text }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "deliver-discord",
+      "name": "Send to Discord (Optional — Connect to Confirm Node)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        1160,
+        380
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.FEISHU_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ msg_type: 'text', content: { text: $json.text } }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "deliver-lark",
+      "name": "Send to Lark/Feishu (Optional — Connect to Confirm Node)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        1160,
+        540
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Post-delivery confirmation: ONLY mark IDs confirmed when the delivery node succeeded.\nconst staticData = $getWorkflowStaticData('global');\nif (!Array.isArray(staticData.confirmedIds)) {\n  staticData.confirmedIds = [];\n}\nconst confirmed = new Set(staticData.confirmedIds);\nconst prepared = $('Filter Unseen & Format Risk Radar').all();\nconst delivered = $input.all();\nconst results = [];\n\nfor (let i = 0; i < delivered.length; i += 1) {\n  const resp = delivered[i]?.json || {};\n  const paired = delivered[i]?.pairedItem;\n  const pairedIdx = typeof paired === 'number' ? paired : (paired && typeof paired.item === 'number' ? paired.item : i);\n  const src = prepared[pairedIdx]?.json || {};\n  const ackId = String(src.ackId || src.guid || resp.ackId || resp.guid || '').trim();\n  const httpCode = Number(resp.statusCode ?? resp.status ?? 200);\n  const larkErr = (typeof resp.code === 'number' && resp.code !== 0) || (typeof resp.StatusCode === 'number' && resp.StatusCode !== 0);\n  const ok = !resp.error && resp.ok !== false && !larkErr && !(Number.isFinite(httpCode) && httpCode >= 400);\n\n  if (ok && ackId) {\n    confirmed.add(ackId);\n    results.push({ json: { ackId, confirmed: true } });\n  } else {\n    results.push({ json: { ackId: ackId || null, confirmed: false, retryOnNextRun: true } });\n  }\n}\n\nstaticData.confirmedIds = Array.from(confirmed).slice(-500);\nreturn results;"
+      },
+      "id": "confirm-delivered",
+      "name": "Confirm Delivered IDs (Post-Delivery Ack)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Every 5 Minutes": {
+      "main": [
+        [
+          {
+            "node": "Check Snapshot Status",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS: 47-Venue Risk & Transfers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Snapshot Status": {
+      "main": [
+        [
+          {
+            "node": "Merge Status & Risk Feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS: 47-Venue Risk & Transfers": {
+      "main": [
+        [
+          {
+            "node": "Merge Status & Risk Feed",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Status & Risk Feed": {
+      "main": [
+        [
+          {
+            "node": "Filter Unseen & Format Risk Radar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Unseen & Format Risk Radar": {
+      "main": [
+        [
+          {
+            "node": "Send to Telegram (Default)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to Telegram (Default)": {
+      "main": [
+        [
+          {
+            "node": "Confirm Delivered IDs (Post-Delivery Ack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "notes": "Post-delivery confirmation pattern: Filter Unseen & Format Risk Radar never mutates staticData.confirmedIds. Only after Send to Telegram succeeds does Confirm Delivered IDs persist ackId (preventing silent missed alerts on webhook failure). To use Discord or Lark/Feishu instead, enable that node and connect it between Filter Unseen & Format Risk Radar and Confirm Delivered IDs. MIT template; see DATA-NOTICE.md."
+  }
+}

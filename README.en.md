@@ -40,7 +40,12 @@ For Cursor use `{"mcpServers":{"taoli-paid":{"url":"https://api.51taoli.com/deve
 
 Call `get_data_status` first, then `scan_top_opportunities` with `{"limit":3}`. For free REST, try `curl -sS "https://mcp.51taoli.com/v1/funding?limit=3"`. An empty list is not a zero rate. Withhold expired results and honor `Retry-After` on HTTP 429.
 
-Three RSS feeds: [signals](https://mcp.51taoli.com/rss/signals.xml?lang=en), [funding](https://mcp.51taoli.com/rss/funding.xml?lang=en), [risk](https://mcp.51taoli.com/rss/risk.xml?lang=en). Append `?lang=en` to any feed for English. [n8n template](examples/n8n.json): configure Telegram or Discord before activation. Every five minutes it marks only the first five unique items emitted; items six and seven remain eligible if the feed still contains them. This is not a durable queue or delivery receipt. Check publication time and `get_data_status`: delayed, stale or degraded feeds are not live quotes.
+Three RSS feeds: [signals](https://mcp.51taoli.com/rss/signals.xml?lang=en), [funding](https://mcp.51taoli.com/rss/funding.xml?lang=en), [risk](https://mcp.51taoli.com/rss/risk.xml?lang=en). Append `?lang=en` to any feed for English. n8n templates: [3-feed broadcast](examples/n8n.json), [47-venue risk radar](examples/n8n-risk-radar.json) (post-delivery ack), and [daily funding digest](examples/n8n-daily-digest.json) (post-delivery ack). Standalone configs for all 6 MCP clients live in [`examples/clients/`](examples/clients/README.md). Check publication time and `get_data_status`: delayed, stale or degraded feeds are not live quotes.
+
+## Open-source math tools & 47-exchange research dataset
+
+- [Zero-dependency arbitrage math (`tools/`)](tools/README.md): exact-decimal Python ([`arbitrage_math.py`](tools/arbitrage_math.py)) and TypeScript ([`arbitrage_math.ts`](tools/arbitrage_math.ts)) libraries for spreads, 20-level VWAP slippage, cross-interval (`1h`/`4h`/`8h`) funding payback, and stablecoin FX decomposition.
+- [47-exchange research dataset (`datasets/`)](datasets/DATASET_CARD.md): zero-commercial-link [`exchanges_47_research.csv`](datasets/exchanges_47_research.csv), [`exchanges_47_research.json`](datasets/exchanges_47_research.json), and Kaggle-ready [`kaggle_verify.ipynb`](datasets/kaggle_verify.ipynb) (missing VIP0 maker fees left empty/`null`).
 
 [Formulas](docs/en/FORMULAS.md) · [47 exchanges](docs/en/EXCHANGES-47.md) · [FAQ](docs/en/FAQ.md)
 

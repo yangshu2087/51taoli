@@ -1,0 +1,21 @@
+{
+  "client": "ChatGPT",
+  "mode": "Developer mode custom MCP connector",
+  "connector": {
+    "name": "51taoli Market Intelligence",
+    "transport": "streamable-http",
+    "url": "https://mcp.51taoli.com/mcp",
+    "authentication": "none"
+  },
+  "setupSteps": [
+    "Open Settings -> Apps -> Advanced settings and enable Developer mode (if allowed by your workspace).",
+    "Click Create custom app / Add MCP connector.",
+    "Enter URL https://mcp.51taoli.com/mcp and choose No authentication.",
+    "Save and run the starter prompt below; discover exact schemas via tools/list."
+  ],
+  "notes": [
+    "Free remote exposes 5 read-only tools (get_data_status, scan_top_opportunities, scan_funding_arbitrage, calculate_funding_payback, list_exchanges); limit is 1-50 with no scope parameter.",
+    "If your ChatGPT connector UI does not support custom Authorization Bearer headers, use this free remote only."
+  ],
+  "starterPrompt": "Connect to https://mcp.51taoli.com/mcp. Check freshness with get_data_status, then list the top three results each from scan_top_opportunities and scan_funding_arbitrage. Show venues, opening spread or funding per native interval, timestamp, and detail/alert links. Mark missing values N/A. Never trade."
+}

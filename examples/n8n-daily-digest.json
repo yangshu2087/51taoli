@@ -1,0 +1,244 @@
+{
+  "name": "51taoli Daily Extreme Funding Digest (Post-Delivery Ack)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "schedule-daily",
+      "name": "Daily 08:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        180,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://mcp.51taoli.com/v1/status",
+        "options": {
+          "timeout": 8000
+        }
+      },
+      "id": "fetch-status",
+      "name": "Check Snapshot Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        420,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://mcp.51taoli.com/rss/funding.xml"
+      },
+      "id": "rss-funding",
+      "name": "RSS: Extreme Funding (Native Intervals)",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        420,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 2
+      },
+      "id": "merge-status-funding",
+      "name": "Merge Status & Funding Feed",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build a single daily extreme-funding digest without mutating staticData before delivery.\nconst staticData = $getWorkflowStaticData('global');\nconst confirmedDigests = new Set(Array.isArray(staticData.confirmedDigests) ? staticData.confirmedDigests : []);\nconst confirmedItems = new Set(Array.isArray(staticData.confirmedItemIds) ? staticData.confirmedItemIds : []);\nconst inputs = $input.all();\n\nlet statusPayload = null;\nlet statusUnavailable = false;\nconst feedItems = [];\nfor (const item of inputs) {\n  const d = item.json || {};\n  if (d.overall_status !== undefined || d.snapshots !== undefined || d.expires_at_ms !== undefined) {\n    statusPayload = d;\n  } else if (d.error !== undefined && d.guid === undefined && d.title === undefined && d.link === undefined) {\n    statusUnavailable = true;\n  } else {\n    feedItems.push(d);\n  }\n}\n\nif (statusUnavailable) {\n  return [];\n}\nif (statusPayload) {\n  const expired = statusPayload.expires_at_ms != null && Number(statusPayload.expires_at_ms) <= Date.now();\n  if (statusPayload.overall_status === 'unavailable' || statusPayload.stale === true || expired) {\n    return [];\n  }\n}\n\nconst nowIso = new Date().toISOString();\nconst dateUtc = nowIso.slice(0, 10);\nconst digestKey = `funding-digest:${dateUtc}`;\nif (confirmedDigests.has(digestKey)) {\n  return [];\n}\n\nconst batchSeen = new Set();\nconst selected = [];\nfor (const d of feedItems) {\n  const id = String(d.guid || d.id || d.link || d.title || '').trim();\n  if (!id || confirmedItems.has(id) || batchSeen.has(id)) continue;\n  batchSeen.add(id);\n  const title = String(d.title || 'Funding Highlight').trim();\n  const summary = String(d.contentSnippet || d.content || '').replace(/\\s+/g, ' ').trim().slice(0, 180);\n  const link = String(d.link || 'https://51taoli.com/funding/').trim();\n  selected.push({ id, title, summary, link });\n  if (selected.length === 10) break;\n}\n\nif (selected.length === 0) {\n  return [];\n}\n\nconst degraded = Boolean(statusPayload && (statusPayload.overall_status === 'degraded' || statusPayload.mode === 'degraded'));\nconst lines = [\n  `[51taoli Daily Funding Digest | ${dateUtc} UTC]`,\n  degraded ? 'Notice: Snapshot reported degraded status — check live exchange rates.' : null,\n  ...selected.map((row, idx) => `${idx + 1}. ${row.title}${row.summary ? ' — ' + row.summary : ''} (${row.link})`),\n  '',\n  'Full Desk: https://51taoli.com/funding/',\n  'Native settlement intervals (1h/4h/8h) preserved; simple APR is not guaranteed return. Missing != zero. Read-only, not financial advice. 保留原始结算周期，缺失不等于零，仅作只读研究参考。'\n].filter((line) => line !== null);\n\nreturn [\n  {\n    json: {\n      digestKey,\n      ackIds: selected.map((row) => row.id),\n      itemCount: selected.length,\n      dateUtc,\n      generatedAtUtc: nowIso,\n      text: lines.join('\\n')\n    }\n  }\n];"
+      },
+      "id": "prepare-daily-digest",
+      "name": "Build Daily Funding Digest (Read-Only Dedup)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{$env.TELEGRAM_BOT_TOKEN}}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $env.TELEGRAM_CHAT_ID, text: $json.text, disable_web_page_preview: true }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "deliver-telegram",
+      "name": "Send Digest to Telegram (Default)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        1160,
+        200
+      ],
+      "disabled": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.DISCORD_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ content: $json.text }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "deliver-discord",
+      "name": "Send Digest to Discord (Optional — Connect to Confirm Node)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        1160,
+        380
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.FEISHU_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ msg_type: 'text', content: { text: $json.text } }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "deliver-lark",
+      "name": "Send Digest to Lark/Feishu (Optional — Connect to Confirm Node)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        1160,
+        540
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Post-delivery confirmation: record digestKey and ackIds ONLY when delivery succeeds.\nconst staticData = $getWorkflowStaticData('global');\nif (!Array.isArray(staticData.confirmedDigests)) {\n  staticData.confirmedDigests = [];\n}\nif (!Array.isArray(staticData.confirmedItemIds)) {\n  staticData.confirmedItemIds = [];\n}\nconst digests = new Set(staticData.confirmedDigests);\nconst items = new Set(staticData.confirmedItemIds);\nconst prepared = $('Build Daily Funding Digest (Read-Only Dedup)').all();\nconst delivered = $input.all();\nconst results = [];\n\nfor (let i = 0; i < delivered.length; i += 1) {\n  const resp = delivered[i]?.json || {};\n  const paired = delivered[i]?.pairedItem;\n  const pairedIdx = typeof paired === 'number' ? paired : (paired && typeof paired.item === 'number' ? paired.item : i);\n  const src = prepared[pairedIdx]?.json || {};\n  const digestKey = String(src.digestKey || resp.digestKey || '').trim();\n  const ackIds = Array.isArray(src.ackIds) ? src.ackIds : [];\n  const httpCode = Number(resp.statusCode ?? resp.status ?? 200);\n  const larkErr = (typeof resp.code === 'number' && resp.code !== 0) || (typeof resp.StatusCode === 'number' && resp.StatusCode !== 0);\n  const ok = !resp.error && resp.ok !== false && !larkErr && !(Number.isFinite(httpCode) && httpCode >= 400);\n\n  if (ok && digestKey) {\n    digests.add(digestKey);\n    for (const id of ackIds) {\n      if (id) items.add(String(id));\n    }\n    results.push({ json: { digestKey, confirmedCount: ackIds.length, confirmed: true } });\n  } else {\n    results.push({ json: { digestKey: digestKey || null, confirmed: false, retryOnNextRun: true } });\n  }\n}\n\nstaticData.confirmedDigests = Array.from(digests).slice(-90);\nstaticData.confirmedItemIds = Array.from(items).slice(-500);\nreturn results;"
+      },
+      "id": "confirm-digest-delivered",
+      "name": "Confirm Digest Delivered (Post-Delivery Ack)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Daily 08:00 UTC": {
+      "main": [
+        [
+          {
+            "node": "Check Snapshot Status",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS: Extreme Funding (Native Intervals)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Snapshot Status": {
+      "main": [
+        [
+          {
+            "node": "Merge Status & Funding Feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS: Extreme Funding (Native Intervals)": {
+      "main": [
+        [
+          {
+            "node": "Merge Status & Funding Feed",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Status & Funding Feed": {
+      "main": [
+        [
+          {
+            "node": "Build Daily Funding Digest (Read-Only Dedup)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Daily Funding Digest (Read-Only Dedup)": {
+      "main": [
+        [
+          {
+            "node": "Send Digest to Telegram (Default)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Digest to Telegram (Default)": {
+      "main": [
+        [
+          {
+            "node": "Confirm Digest Delivered (Post-Delivery Ack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "notes": "Post-delivery confirmation pattern: Build Daily Funding Digest never writes staticData.confirmedDigests or staticData.confirmedItemIds prior to delivery. Only after Send Digest to Telegram succeeds does Confirm Digest Delivered commit the daily key and item IDs, preventing missed digests on transient delivery failure. MIT template; see DATA-NOTICE.md."
+  }
+}

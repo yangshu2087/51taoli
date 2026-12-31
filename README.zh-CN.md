@@ -74,7 +74,7 @@ curl -sS "https://api.51taoli.com/developer/v2/routes?asset=BTC&limit=5" \
   -H "Authorization: Bearer $TAOLI_API_KEY"
 ```
 
-更多可直接运行的免费/公开目录/付费多模式脚本见：[`examples/query.sh`](examples/query.sh)、[`examples/query.py`](examples/query.py)、[`examples/query.ts`](examples/query.ts) 与 [`examples/n8n.json`](examples/n8n.json)。
+更多可直接运行的免费/公开目录/付费多模式脚本见：[`examples/query.sh`](examples/query.sh)、[`examples/query.py`](examples/query.py)、[`examples/query.ts`](examples/query.ts)，6 大客户端独立配置见 [`examples/clients/`](examples/clients/README.md)，n8n 自动化模板见 [`examples/n8n.json`](examples/n8n.json)、[`examples/n8n-risk-radar.json`](examples/n8n-risk-radar.json) 与 [`examples/n8n-daily-digest.json`](examples/n8n-daily-digest.json)。
 
 ---
 
@@ -123,7 +123,12 @@ curl -sS "https://api.51taoli.com/developer/v2/routes?asset=BTC&limit=5" \
 | [`examples/query.py`](examples/query.py) | 可直接运行的 Python 示例（支持免费 / 公开交易所目录 / 付费切换） |
 | [`examples/query.ts`](examples/query.ts) | 可直接运行的 TypeScript / Node 20+ 示例（支持免费 / 公开交易所目录 / 付费切换） |
 | [`examples/query.sh`](examples/query.sh) | 可直接运行的 Shell / curl 快速调用脚本 |
-| [`examples/n8n.json`](examples/n8n.json) | 可直接导入的 n8n 工作流模板（RSS → Telegram / Discord 社群播报） |
+| [`examples/n8n.json`](examples/n8n.json) | 可直接导入的 n8n 工作流模板（三路 RSS → Telegram / Discord 社群播报） |
+| [`examples/n8n-risk-radar.json`](examples/n8n-risk-radar.json) | 生产级 n8n 模板：47 所充提暂停与核心风险 RSS 雷达（投递后确认防漏播） |
+| [`examples/n8n-daily-digest.json`](examples/n8n-daily-digest.json) | 生产级 n8n 模板：每日资金费极值汇总播报（保留原始周期，投递后确认防漏播） |
+| [`examples/clients/README.md`](examples/clients/README.md) | 6 大 MCP 客户端独立配置文件（Claude Code / Claude Desktop / Cursor / Codex CLI / ChatGPT / 通用 MCP） |
+| [`tools/README.md`](tools/README.md) | 零依赖精确十进制套利复算工具库（[`tools/arbitrage_math.py`](tools/arbitrage_math.py) 与 [`tools/arbitrage_math.ts`](tools/arbitrage_math.ts) 含单测）：开清差、20 档盘口 VWAP 滑点、跨周期资金费回本与稳定币汇差拆分 |
+| [`datasets/DATASET_CARD.md`](datasets/DATASET_CARD.md) | 零商业推广链 47 所纯研究公开数据集（[`exchanges_47_research.csv`](datasets/exchanges_47_research.csv)、[`exchanges_47_research.json`](datasets/exchanges_47_research.json)）与 Kaggle 一键验真 Notebook（[`kaggle_verify.ipynb`](datasets/kaggle_verify.ipynb)） |
 | [`recipes/funding-arbitrage.md`](recipes/funding-arbitrage.md) | 实战指南：原始周期资金费套利发现与 1/3/7 天官方结算核验 |
 | [`recipes/spread-alert.md`](recipes/spread-alert.md) | 实战指南：V2 强信号开差发现与一键回站预填建监控 |
 | [`recipes/risk.md`](recipes/risk.md) | 实战指南：AI 交易前风控清单（官方公告与充提状态核对） |

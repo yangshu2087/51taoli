@@ -1,0 +1,54 @@
+{
+  "client": "Generic Streamable HTTP MCP",
+  "protocol": "JSON-RPC 2.0 over Streamable HTTP",
+  "remotes": {
+    "free": {
+      "url": "https://mcp.51taoli.com/mcp",
+      "authentication": "none",
+      "headers": {
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream"
+      },
+      "toolCount": 5,
+      "scanLimitMax": 50,
+      "scopeSupported": false,
+      "separateCapabilities": [
+        "prompts",
+        "resources"
+      ]
+    },
+    "paid": {
+      "url": "https://api.51taoli.com/developer/mcp",
+      "authentication": "bearer",
+      "headers": {
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream",
+        "Authorization": "Bearer ${TAOLI_API_KEY}"
+      },
+      "starterToolCount": 7,
+      "proToolCount": 8,
+      "note": "Do not assume free and paid catalogs are additive; always call tools/list on the active remote."
+    }
+  },
+  "sampleRequests": {
+    "initialize": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "initialize",
+      "params": {
+        "protocolVersion": "2025-06-18",
+        "capabilities": {},
+        "clientInfo": {
+          "name": "51taoli-generic-client",
+          "version": "1.0.0"
+        }
+      }
+    },
+    "listTools": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "method": "tools/list",
+      "params": {}
+    }
+  }
+}

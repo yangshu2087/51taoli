@@ -74,7 +74,7 @@ curl -sS "https://api.51taoli.com/developer/v2/routes?asset=BTC&limit=5" \
   -H "Authorization: Bearer $TAOLI_API_KEY"
 ```
 
-See runnable clients in [`examples/query.sh`](examples/query.sh), [`examples/query.py`](examples/query.py), [`examples/query.ts`](examples/query.ts), and [`examples/n8n.json`](examples/n8n.json).
+See runnable clients in [`examples/query.sh`](examples/query.sh), [`examples/query.py`](examples/query.py), [`examples/query.ts`](examples/query.ts), MCP client configs in [`examples/clients/`](examples/clients/README.md), and n8n workflows ([`examples/n8n.json`](examples/n8n.json), [`examples/n8n-risk-radar.json`](examples/n8n-risk-radar.json), [`examples/n8n-daily-digest.json`](examples/n8n-daily-digest.json)).
 
 ---
 
@@ -123,7 +123,12 @@ This repository (`51taoli-public`) is the **single official open integration hub
 | [`examples/query.py`](examples/query.py) | Runnable Python client supporting Free, Public Exchanges, and Paid modes |
 | [`examples/query.ts`](examples/query.ts) | Runnable TypeScript / Node 20+ client supporting Free, Public Exchanges, and Paid modes |
 | [`examples/query.sh`](examples/query.sh) | Runnable shell / curl quickstart for Free, Public Exchanges, and Paid endpoints |
-| [`examples/n8n.json`](examples/n8n.json) | Importable n8n workflow template (RSS → Telegram / Discord community broadcast) |
+| [`examples/n8n.json`](examples/n8n.json) | Importable n8n workflow template (3-feed RSS → Telegram / Discord community broadcast) |
+| [`examples/n8n-risk-radar.json`](examples/n8n-risk-radar.json) | Production n8n template: 47-venue transfer/risk RSS radar with post-delivery confirmation |
+| [`examples/n8n-daily-digest.json`](examples/n8n-daily-digest.json) | Production n8n template: daily extreme funding digest with post-delivery confirmation |
+| [`examples/clients/README.md`](examples/clients/README.md) | Standalone MCP client configs for Claude Code, Claude Desktop, Cursor, Codex CLI, ChatGPT, and Generic MCP |
+| [`tools/README.md`](tools/README.md) | Zero-dependency exact-decimal arbitrage math library ([`tools/arbitrage_math.py`](tools/arbitrage_math.py) & [`tools/arbitrage_math.ts`](tools/arbitrage_math.ts) + unit tests): spreads, 20-level VWAP slippage, cross-interval funding payback, and stablecoin FX decomposition |
+| [`datasets/DATASET_CARD.md`](datasets/DATASET_CARD.md) | Zero-commercial-link 47-exchange research dataset ([`exchanges_47_research.csv`](datasets/exchanges_47_research.csv), [`exchanges_47_research.json`](datasets/exchanges_47_research.json)) & Kaggle verification notebook ([`kaggle_verify.ipynb`](datasets/kaggle_verify.ipynb)) |
 | [`recipes/funding-arbitrage.md`](recipes/funding-arbitrage.md) | Playbook: scanning native-interval funding arbitrage and verifying 1/3/7d settlements |
 | [`recipes/spread-alert.md`](recipes/spread-alert.md) | Playbook: discovering V2 spread signals and pre-filling web/Telegram/Lark monitors |
 | [`recipes/risk.md`](recipes/risk.md) | Playbook: AI pre-trade risk checklist (announcements & deposit/withdraw status) |

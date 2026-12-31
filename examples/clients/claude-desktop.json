@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "taoli": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.51taoli.com/mcp"
+      ]
+    }
+  }
+}

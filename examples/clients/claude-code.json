@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "taoli": {
+      "type": "http",
+      "url": "https://mcp.51taoli.com/mcp"
+    }
+  }
+}
