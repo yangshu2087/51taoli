@@ -33,6 +33,7 @@ async function withMockServer(handler, fn) {
   try {
     await fn(url);
   } finally {
+    server.closeAllConnections?.();
     await new Promise((res) => server.close(res));
   }
 }
@@ -50,6 +51,12 @@ test("CLI URL allowlist strictly permits only official free & paid MCP remotes",
   ]) {
     assert.throws(() => validateRemoteUrl(bad), /Unsupported remote URL/);
   }
+
+  // Free remote rejects forced isPaid:true so Bearer headers can never be sent to free remote.
+  assert.throws(
+    () => createBridge({ url: FREE_MCP_URL, isPaid: true, apiKey: "td1.acc.secret" }),
+    /Refusing to attach Bearer credentials/,
+  );
 
   // Free remote ignores TAOLI_API_KEY even if present in environment.
   const freeCfg = parseCliArgs([], { TAOLI_API_KEY: "td1.acc.supersecret" });
@@ -72,16 +79,27 @@ test("CLI URL allowlist strictly permits only official free & paid MCP remotes",
   assert.equal(paidCfg.apiKey, "td1.acc.secret123");
 });
 
-test("CLI subprocess rejects unauthorized URL and never prints TAOLI_API_KEY", () => {
-  const secret = "td1.test.never_print_this_secret";
-  const badUrl = spawnSync(process.execPath, [BIN_PATH, "--url", "https://evil.example/mcp"], {
-    env: { ...process.env, TAOLI_API_KEY: secret },
-    encoding: "utf8",
-  });
+test("CLI subprocess rejects bad URLs/flags without echoing secrets and supports npx symlinks", () => {
+  const secret = "td1.testacc.never_print_this_secret";
+
+  const badUrl = spawnSync(
+    process.execPath,
+    [BIN_PATH, "--url", `https://mcp.51taoli.com/mcp?api_key=${secret}`],
+    { env: { ...process.env, TAOLI_API_KEY: secret }, encoding: "utf8" },
+  );
   assert.equal(badUrl.status, 2);
   assert.match(badUrl.stderr, /Unsupported remote URL/);
   assert.equal(badUrl.stdout.includes(secret), false);
   assert.equal(badUrl.stderr.includes(secret), false);
+  assert.equal(badUrl.stderr.includes("api_key="), false);
+
+  const badFlag = spawnSync(process.execPath, [BIN_PATH, `--api-key=${secret}`], {
+    env: { ...process.env },
+    encoding: "utf8",
+  });
+  assert.equal(badFlag.status, 2);
+  assert.match(badFlag.stderr, /Unknown option: --api-key/);
+  assert.equal(badFlag.stderr.includes(secret), false);
 
   const missingKey = spawnSync(process.execPath, [BIN_PATH, "--url", PAID_MCP_URL], {
     env: { PATH: process.env.PATH },
@@ -195,7 +213,7 @@ test("stdio bridge forwards JSON-RPC initialize, protocol version, tools/list, S
       await done;
 
       const lines = outText.trim().split("\n").map((l) => JSON.parse(l));
-      assert.equal(lines.length, 4); // initialize, tools/list (SSE), error, parse error (notification emits nothing)
+      assert.equal(lines.length, 4);
       assert.equal(lines[0].id, 1);
       assert.equal(lines[0].result.protocolVersion, "2025-03-26");
       assert.equal(lines[1].id, 2);
@@ -204,7 +222,6 @@ test("stdio bridge forwards JSON-RPC initialize, protocol version, tools/list, S
       assert.equal(lines[2].error.code, -32601);
       assert.equal(lines[3].error.code, -32700);
 
-      // Verify MCP-Protocol-Version negotiation & session header forwarding, with zero Authorization on free remote.
       assert.deepEqual(receivedMethods, [
         "initialize",
         "notifications/initialized",
@@ -219,8 +236,8 @@ test("stdio bridge forwards JSON-RPC initialize, protocol version, tools/list, S
   );
 });
 
-test("paid mode sends Bearer header, forwards HTTP 429 Retry-After, redacts key, and enforces timeout", async () => {
-  const secret = "td1.paid.secret_token_value";
+test("paid mode redacts secrets deeply (200 & 401), blocks redirects, and enforces timeout on slow body", async () => {
+  const secret = "td1.paidacc.secret_token_value";
   let seenAuth = null;
 
   await withMockServer(
@@ -230,11 +247,18 @@ test("paid mode sends Bearer header, forwards HTTP 429 Retry-After, redacts key,
       req.on("data", (c) => chunks.push(c));
       req.on("end", () => {
         const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-        if (body.method === "slow_call") {
+        if (body.method === "slow_headers") {
           setTimeout(() => {
             res.writeHead(200, { "Content-Type": "application/json" });
             res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: {} }));
           }, 400);
+          return;
+        }
+        if (body.method === "slow_body") {
+          // Immediately send headers, then stall body forever to verify end-to-end body timeout.
+          res.writeHead(200, { "Content-Type": "text/event-stream" });
+          res.flushHeaders();
+          res.write(": heartbeat\n\n");
           return;
         }
         if (body.method === "rate_limited") {
@@ -247,12 +271,31 @@ test("paid mode sends Bearer header, forwards HTTP 429 Retry-After, redacts key,
           res.end();
           return;
         }
+        if (body.method === "http200_rpc_error_echo") {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(
+            JSON.stringify({
+              jsonrpc: "2.0",
+              id: body.id,
+              error: {
+                code: -32002,
+                message: `Rejected key ${secret}`,
+                data: { echo: `Bearer ${secret}`, nested: [{ raw: secret }] },
+              },
+            }),
+          );
+          return;
+        }
         res.writeHead(401, { "Content-Type": "application/json" });
         res.end(
           JSON.stringify({
             jsonrpc: "2.0",
             id: body.id,
-            error: { code: -32001, message: `Invalid token ${secret}` },
+            error: {
+              code: -32001,
+              message: `Invalid token ${secret}`,
+              data: { detail: `Auth failed for ${secret}` },
+            },
           }),
         );
       });
@@ -266,27 +309,43 @@ test("paid mode sends Bearer header, forwards HTTP 429 Retry-After, redacts key,
         timeoutMs: 120,
       });
 
-      // 1. Timeout returns JSON-RPC -32001 error cleanly.
-      const [timeoutResp] = await bridge.forwardMessage({ jsonrpc: "2.0", id: 10, method: "slow_call" });
-      assert.equal(timeoutResp.id, 10);
-      assert.equal(timeoutResp.error.code, -32001);
-      assert.match(timeoutResp.error.message, /timed out/i);
+      // 1. Timeout before headers returns JSON-RPC -32001.
+      const [hdrTimeout] = await bridge.forwardMessage({ jsonrpc: "2.0", id: 10, method: "slow_headers" });
+      assert.equal(hdrTimeout.id, 10);
+      assert.equal(hdrTimeout.error.code, -32001);
+      assert.match(hdrTimeout.error.message, /timed out/i);
       assert.equal(seenAuth, `Bearer ${secret}`);
 
-      // 2. Non-JSON HTTP 429 forwards status + Retry-After and never leaks secret.
+      // 2. Timeout during stalled response body (SSE hang after 200 headers) MUST also abort & return -32001.
+      const [bodyTimeout] = await bridge.forwardMessage({ jsonrpc: "2.0", id: 14, method: "slow_body" });
+      assert.equal(bodyTimeout.id, 14);
+      assert.equal(bodyTimeout.error.code, -32001);
+      assert.match(bodyTimeout.error.message, /timed out/i);
+
+      // 3. Non-JSON HTTP 429 forwards status + Retry-After and never leaks secret.
       const [rlResp] = await bridge.forwardMessage({ jsonrpc: "2.0", id: 11, method: "rate_limited" });
       assert.equal(rlResp.error.code, -32000);
       assert.equal(rlResp.error.data.status, 429);
       assert.equal(rlResp.error.data.retryAfter, "12");
       assert.equal(JSON.stringify(rlResp).includes(secret), false);
 
-      // 3. Upstream JSON-RPC error message containing secret gets redacted.
+      // 4. HTTP 401 JSON-RPC error with secret in message & error.data is deeply redacted.
       const [authErr] = await bridge.forwardMessage({ jsonrpc: "2.0", id: 12, method: "auth_err" });
       assert.equal(authErr.error.code, -32001);
       assert.equal(JSON.stringify(authErr).includes(secret), false);
-      assert.match(authErr.error.message, /\[REDACTED\]/);
+      assert.match(authErr.error.data.detail, /\[REDACTED\]/);
 
-      // 4. HTTP 302 redirects are blocked (redirect: "error") so Bearer tokens can never leak off-origin.
+      // 5. HTTP 200 JSON-RPC error with secret in message & nested error.data is deeply redacted.
+      const [rpc200Err] = await bridge.forwardMessage({
+        jsonrpc: "2.0",
+        id: 15,
+        method: "http200_rpc_error_echo",
+      });
+      assert.equal(rpc200Err.error.code, -32002);
+      assert.equal(JSON.stringify(rpc200Err).includes(secret), false);
+      assert.match(rpc200Err.error.data.nested[0].raw, /\[REDACTED\]/);
+
+      // 6. HTTP 302 redirects are blocked (redirect: "error").
       const [redirErr] = await bridge.forwardMessage({ jsonrpc: "2.0", id: 13, method: "redirect_attempt" });
       assert.equal(redirErr.error.code, -32001);
       assert.equal(JSON.stringify(redirErr).includes(secret), false);

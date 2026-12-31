@@ -339,16 +339,8 @@ def check_workflow_daily_digest(workflow):
         errors.append('examples/n8n-daily-digest.json: settings.timezone must be UTC')
     discord, = [n for n in workflow['nodes'] if n['id'] == 'deliver-discord']
     discord_expr = str(discord.get('parameters', {}).get('jsonBody', ''))
-    if '1950' not in discord_expr:
-        errors.append('examples/n8n-daily-digest.json: optional Discord node must enforce <= 1950-char truncation')
-    else:
-        inner = discord_expr.removeprefix('={{').removesuffix('}}').strip()
-        dcheck = subprocess.run(
-            ['node', '-e', f'const $json={{text:"A".repeat(3800)}}; const p=JSON.parse({inner}); if(p.content.length>1950) process.exit(1);'],
-            text=True, capture_output=True,
-        )
-        if dcheck.returncode:
-            errors.append('examples/n8n-daily-digest.json: optional Discord truncation exceeds 1950 chars on 3800-char input')
+    if '$json.discordText' not in discord_expr:
+        errors.append('examples/n8n-daily-digest.json: optional Discord node must send whole-item $json.discordText')
     prep, = [n for n in workflow['nodes'] if n['id'] == 'prepare-daily-digest']
     ack, = [n for n in workflow['nodes'] if n['id'] == 'confirm-digest-delivered']
     payload = json.dumps({'prep': prep['parameters']['jsCode'], 'ack': ack['parameters']['jsCode']})
@@ -373,7 +365,7 @@ const fixture = `
   function runPrep(items) { currentInputs = items; lastPrepared = (function(){ ${prep} })(); return lastPrepared; }
   function runAck(deliveryOutputs) { currentInputs = deliveryOutputs; return (function(){ ${ack} })(); }
 
-  // Construct 10 long worst-case RSS funding items to verify Telegram <= 3800 char cap.
+  // Construct 10 long worst-case RSS funding items to verify Telegram <= 3800 and Discord <= 1950 whole-item budgets.
   const longFeed = [
     { json: { overall_status: 'ok', expires_at_ms: mockNowMs + 86400000 } },
     ...Array.from({ length: 10 }, (_, i) => ({
@@ -390,11 +382,13 @@ const fixture = `
   if (runPrep(longFeed).length !== 0)
     throw Error('Should wait until 08:00 UTC before building daily digest');
 
-  // 2. At 08:00 UTC, build digest strictly <= 3800 chars (< Telegram 4096 limit) without confirming.
+  // 2. At 08:00 UTC, build both primary (<= 3800) and Discord (<= 1950) whole-item digests without confirming.
   mockNowMs = RealDate.parse('2026-12-31T08:00:00.000Z');
   const d1 = runPrep(longFeed);
   if (d1.length !== 1 || d1[0].json.text.length > 3800 || d1[0].json.itemCount < 1)
     throw Error('Digest must be 1 item and <= 3800 chars; got len=' + (d1[0] && d1[0].json.text.length));
+  if (d1[0].json.discordText.length > 1950 || d1[0].json.discordAckIds.length < 1 || d1[0].json.discordAckIds.length >= d1[0].json.ackIds.length)
+    throw Error('Discord digest must be <= 1950 chars with a strict whole-item subset of ackIds');
   if ((state.confirmedDigests || []).length !== 0 || (state.confirmedItemIds || []).length !== 0)
     throw Error('Prepare node must NOT write confirmed state before delivery');
   if (!state.pendingDigest || state.pendingDigest.digestKey !== 'funding-digest:2026-12-31')
@@ -416,10 +410,17 @@ const fixture = `
   if (d2.length !== 1 || d2[0].json.retryAttempt !== 2 || d2[0].json.digestKey !== 'funding-digest:2026-12-31')
     throw Error('Next hourly tick must automatically retry pendingDigest');
 
-  // 6. Explicit positive receipt commits digestKey & ackIds and clears pendingDigest.
-  const okAck = runAck([{ json: { statusCode: 200, body: { ok: true } }, pairedItem: { item: 0 } }]);
-  if (okAck[0].json.confirmed !== true || state.confirmedDigests.length !== 1 || state.pendingDigest !== null)
-    throw Error('Positive delivery receipt must confirm digest and clear pendingDigest');
+  // 6. Discord HTTP 204 delivery MUST confirm ONLY discordAckIds (never unsent tail items).
+  const discordAck = runAck([{ json: { statusCode: 204, body: '' }, pairedItem: { item: 0 } }]);
+  if (
+    discordAck[0].json.confirmed !== true ||
+    discordAck[0].json.channel !== 'discord' ||
+    state.confirmedItemIds.length !== d2[0].json.discordAckIds.length ||
+    state.confirmedItemIds.join(',') !== d2[0].json.discordAckIds.join(',')
+  )
+    throw Error('Discord delivery must confirm ONLY discordAckIds, never unsent items');
+  if (state.pendingDigest !== null || state.confirmedDigests.length !== 1)
+    throw Error('Confirmed delivery must record digestKey and clear pendingDigest');
 
   // 7. Subsequent same-day tick (10:00 UTC) emits nothing.
   mockNowMs = RealDate.parse('2026-12-31T10:00:00.000Z');

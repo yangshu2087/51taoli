@@ -9,9 +9,9 @@
  * - Strictly allowlists only the two official 51taoli MCP remotes:
  *   1. Free Edge (no key): https://mcp.51taoli.com/mcp
  *   2. Paid Developer (Bearer TAOLI_API_KEY): https://api.51taoli.com/developer/mcp
- * - Never sends TAOLI_API_KEY to the free remote.
- * - Never prints, logs, or writes TAOLI_API_KEY to stdout, stderr, or disk.
- * - Strictly read-only JSON-RPC 2.0 passthrough with 15s default timeout.
+ * - Never sends TAOLI_API_KEY to the free remote and blocks HTTP redirects (`redirect: "error"`).
+ * - End-to-end timeout covers both HTTP connection/headers and full response body reading.
+ * - Recursively redacts secrets across all stdout JSON-RPC payloads and stderr diagnostics.
  */
 
 import { realpathSync } from "node:fs";
@@ -41,6 +41,43 @@ Options:
   -h, --help           Show this help message
 `;
 
+export function sanitizeSecretText(text, apiKey = null) {
+  let clean = String(text ?? "");
+  if (apiKey) {
+    clean = clean.split(apiKey).join("[REDACTED]");
+  }
+  clean = clean.replace(/Bearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [REDACTED]");
+  clean = clean.replace(/\btd1\.[A-Za-z0-9_-]+\.[A-Za-z0-9._~+/=-]+/g, "td1.[REDACTED]");
+  return clean;
+}
+
+export function sanitizeDeep(value, apiKey = null) {
+  if (typeof value === "string") {
+    return sanitizeSecretText(value, apiKey);
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeDeep(item, apiKey));
+  }
+  if (value && typeof value === "object") {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) {
+      out[k] = sanitizeDeep(v, apiKey);
+    }
+    return out;
+  }
+  return value;
+}
+
+function redactUrlForError(rawUrl) {
+  try {
+    const u = new URL(rawUrl.trim());
+    const suffix = u.search || u.hash || u.username || u.password ? " (query/credentials redacted)" : "";
+    return `${u.protocol}//${u.host}${u.pathname}${suffix}`;
+  } catch {
+    return "[invalid-url]";
+  }
+}
+
 export function validateRemoteUrl(rawUrl, allowedUrls = ALLOWED_REMOTE_URLS) {
   if (typeof rawUrl !== "string" || !rawUrl.trim()) {
     throw new Error("Remote URL must be a non-empty string.");
@@ -50,12 +87,12 @@ export function validateRemoteUrl(rawUrl, allowedUrls = ALLOWED_REMOTE_URLS) {
   try {
     parsed = new URL(normalized);
   } catch {
-    throw new Error(`Invalid remote URL: ${normalized}`);
+    throw new Error("Invalid remote URL syntax.");
   }
   // Exact canonical match prevents host/path/query smuggling or scheme downgrade.
   if (!allowedUrls.has(parsed.href) || parsed.href !== normalized) {
     throw new Error(
-      `Unsupported remote URL: ${normalized}. Allowed remotes: ${Array.from(allowedUrls).join(", ")}`,
+      `Unsupported remote URL: ${redactUrlForError(normalized)}. Allowed remotes: ${Array.from(allowedUrls).join(", ")}`,
     );
   }
   return parsed.href;
@@ -92,7 +129,8 @@ export function parseCliArgs(argv, env = process.env, allowedUrls = ALLOWED_REMO
       timeoutMs = parsed;
       continue;
     }
-    throw new Error(`Unknown option: ${arg}`);
+    const flagName = String(arg).split("=", 1)[0];
+    throw new Error(`Unknown option: ${flagName}`);
   }
 
   if (showHelp || showVersion) {
@@ -115,16 +153,13 @@ export function parseCliArgs(argv, env = process.env, allowedUrls = ALLOWED_REMO
   return { showHelp: false, showVersion: false, url: validatedUrl, timeoutMs, isPaid, apiKey };
 }
 
-function sanitizeErrorText(text, apiKey) {
-  let clean = String(text || "");
-  if (apiKey) {
-    clean = clean.split(apiKey).join("[REDACTED]");
-  }
-  return clean.replace(/Bearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [REDACTED]");
-}
-
 function hasJsonRpcId(msg) {
-  return Boolean(msg && typeof msg === "object" && Object.prototype.hasOwnProperty.call(msg, "id") && msg.id !== undefined);
+  return Boolean(
+    msg &&
+      typeof msg === "object" &&
+      Object.prototype.hasOwnProperty.call(msg, "id") &&
+      msg.id !== undefined,
+  );
 }
 
 function isJsonRpcErrorObject(value) {
@@ -168,7 +203,12 @@ export function createBridge(options = {}) {
   if (!Number.isInteger(timeoutMs) || timeoutMs < 50 || timeoutMs > MAX_TIMEOUT_MS) {
     throw new Error(`timeoutMs must be an integer between 50 and ${MAX_TIMEOUT_MS}`);
   }
-  const isPaid = options.isPaid ?? url === PAID_MCP_URL;
+  if (url === FREE_MCP_URL && options.isPaid === true) {
+    throw new Error("Refusing to attach Bearer credentials to the free MCP remote.");
+  }
+  // In default production allowlist mode, paid auth is strictly bound to PAID_MCP_URL.
+  const isPaid =
+    allowedUrls === ALLOWED_REMOTE_URLS ? url === PAID_MCP_URL : Boolean(options.isPaid ?? url === PAID_MCP_URL);
   const apiKey = isPaid && typeof options.apiKey === "string" ? options.apiKey.trim() : null;
   if (isPaid && !apiKey) {
     throw new Error("Paid remote requires a non-empty apiKey (from TAOLI_API_KEY).");
@@ -182,8 +222,8 @@ export function createBridge(options = {}) {
   let sessionId = null;
 
   function makeRpcError(id, code, message, data) {
-    const err = { code, message: sanitizeErrorText(message, apiKey) };
-    if (data !== undefined) err.data = data;
+    const err = { code, message: sanitizeSecretText(message, apiKey) };
+    if (data !== undefined) err.data = sanitizeDeep(data, apiKey);
     return { jsonrpc: "2.0", id, error: err };
   }
 
@@ -220,6 +260,7 @@ export function createBridge(options = {}) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     let response;
+    let rawBody = "";
     try {
       response = await fetchImpl(url, {
         method: "POST",
@@ -228,9 +269,29 @@ export function createBridge(options = {}) {
         redirect: "error",
         signal: controller.signal,
       });
+
+      const respProtocol = response.headers?.get?.("mcp-protocol-version");
+      if (respProtocol && respProtocol.trim()) {
+        protocolVersion = respProtocol.trim();
+      }
+      const respSession = response.headers?.get?.("mcp-session-id");
+      if (respSession && respSession.trim()) {
+        sessionId = respSession.trim();
+      }
+
+      if (response.status === 202 || response.status === 204) {
+        await response.body?.cancel?.().catch(() => {});
+        return [];
+      }
+
+      // Keep the abort timer active throughout response body reading as well.
+      rawBody = await response.text();
     } catch (err) {
       if (!expectResponse) return [];
-      const isTimeout = err && (err.name === "AbortError" || controller.signal.aborted);
+      const isTimeout = Boolean(
+        controller.signal.aborted ||
+          (err && (err.name === "AbortError" || err.code === "ABORT_ERR")),
+      );
       const message = isTimeout
         ? `Upstream MCP request timed out after ${timeoutMs}ms`
         : `Upstream MCP network error: ${err instanceof Error ? err.message : String(err)}`;
@@ -239,21 +300,7 @@ export function createBridge(options = {}) {
       clearTimeout(timer);
     }
 
-    const respProtocol = response.headers?.get?.("mcp-protocol-version");
-    if (respProtocol && respProtocol.trim()) {
-      protocolVersion = respProtocol.trim();
-    }
-    const respSession = response.headers?.get?.("mcp-session-id");
-    if (respSession && respSession.trim()) {
-      sessionId = respSession.trim();
-    }
-
-    if (response.status === 202 || response.status === 204) {
-      return [];
-    }
-
     const contentType = (response.headers?.get?.("content-type") || "").toLowerCase();
-    const rawBody = await response.text();
 
     if (!response.ok) {
       if (!expectResponse) return [];
@@ -262,14 +309,13 @@ export function createBridge(options = {}) {
           const parsedErr = JSON.parse(rawBody);
           if (isJsonRpcErrorObject(parsedErr)) {
             return [
-              {
-                ...parsedErr,
-                id: parsedErr.id !== undefined && parsedErr.id !== null ? parsedErr.id : reqId,
-                error: {
-                  ...parsedErr.error,
-                  message: sanitizeErrorText(parsedErr.error.message, apiKey),
+              sanitizeDeep(
+                {
+                  ...parsedErr,
+                  id: parsedErr.id !== undefined && parsedErr.id !== null ? parsedErr.id : reqId,
                 },
-              },
+                apiKey,
+              ),
             ];
           }
         } catch {
@@ -302,7 +348,8 @@ export function createBridge(options = {}) {
       return [makeRpcError(reqId, -32603, "Upstream MCP returned malformed response payload")];
     }
 
-    for (const payload of payloads) {
+    const sanitized = payloads.map((payload) => sanitizeDeep(payload, apiKey));
+    for (const payload of sanitized) {
       if (
         msg.method === "initialize" &&
         payload &&
@@ -313,7 +360,7 @@ export function createBridge(options = {}) {
         protocolVersion = payload.result.protocolVersion;
       }
     }
-    return payloads;
+    return sanitized;
   }
 
   return {
@@ -357,9 +404,17 @@ export async function runStdioBridge(options = {}) {
         output.write(`${JSON.stringify(resp)}\n`);
       }
     } catch (err) {
-      errOut.write(
-        `[51taoli-mcp-bridge] Unexpected error: ${err instanceof Error ? err.message : String(err)}\n`,
-      );
+      const safeMsg = sanitizeSecretText(err instanceof Error ? err.message : String(err));
+      errOut.write(`[51taoli-mcp-bridge] Unexpected error: ${safeMsg}\n`);
+      if (hasJsonRpcId(parsed)) {
+        output.write(
+          `${JSON.stringify({
+            jsonrpc: "2.0",
+            id: parsed.id,
+            error: { code: -32603, message: `Bridge internal error: ${safeMsg}` },
+          })}\n`,
+        );
+      }
     }
   };
 
@@ -374,7 +429,7 @@ async function main() {
   try {
     cfg = parseCliArgs(process.argv.slice(2), process.env);
   } catch (err) {
-    process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
+    process.stderr.write(`${sanitizeSecretText(err instanceof Error ? err.message : String(err))}\n`);
     process.exitCode = 2;
     return;
   }
@@ -408,7 +463,7 @@ function isDirectEntry() {
 
 if (isDirectEntry()) {
   main().catch((err) => {
-    process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
+    process.stderr.write(`${sanitizeSecretText(err instanceof Error ? err.message : String(err))}\n`);
     process.exitCode = 1;
   });
 }
