@@ -5,7 +5,14 @@
  * Data Notice: This MIT license covers this sample script only and does NOT grant
  * commercial redistribution rights for 51taoli market data, snapshots, or feeds.
  *
- * Requirements: Node.js 20+ (built-in fetch) or Bun / Deno.
+ * Requirements: Node.js 20+ (built-in fetch) with tsx.
+ *
+ * This sample sends REST GET requests, not MCP calls.
+ * Free MCP https://mcp.51taoli.com/mcp (5 tools): get_data_status,
+ * scan_top_opportunities, scan_funding_arbitrage, calculate_funding_payback,
+ * list_exchanges. Scans: limit <= 50, no scope. Read-only prompts/resources.
+ * Paid MCP https://api.51taoli.com/developer/mcp: Bearer, Starter 7 / Pro 8.
+ * REST uses separate paths and limits; only explicit paid mode sends a key.
  *
  * Usage:
  *   # Free Edge & Public Directory (no API key required)
@@ -22,7 +29,6 @@
  *   npx tsx examples/query.ts rankings --mode=paid --window=3d --limit=10
  */
 
-type Mode = "free" | "paid";
 type Endpoint =
   | "opportunities"
   | "funding"
@@ -32,11 +38,6 @@ type Endpoint =
   | "routes"
   | "risk-intel"
   | "rankings";
-
-interface RouteLinks {
-  details: string;
-  monitor: string;
-}
 
 const FREE_BASE_URL = (process.env.TAOLI_FREE_BASE_URL ?? "https://mcp.51taoli.com").replace(/\/+$/, "");
 const PAID_BASE_URL = (process.env.TAOLI_PAID_BASE_URL ?? "https://api.51taoli.com").replace(/\/+$/, "");
@@ -50,16 +51,9 @@ function parseArgs(argv: string[]) {
       opts[k] = v;
     }
   }
-  const explicitMode = opts.mode as Mode | undefined;
-  const mode: Mode =
-    explicitMode ??
-    (endpoint === "signals"
-      ? "free"
-      : endpoint === "routes" || endpoint === "risk-intel" || endpoint === "rankings"
-        ? "paid"
-        : process.env.TAOLI_API_KEY
-          ? "paid"
-          : "free");
+  const mode = opts.mode ?? "free";
+  if (mode !== "free" && mode !== "paid") throw new Error("Use --mode=free or --mode=paid.");
+  if (mode === "free" && opts.scope) throw new Error("--scope is for paid scans only.");
   return {
     endpoint,
     mode,
@@ -161,7 +155,7 @@ async function main(): Promise<void> {
       401: "Check TAOLI_API_KEY (missing, malformed, expired, or revoked).",
       403: "Check your Starter/Pro subscription tier for this endpoint or scope.",
       409: "Cursor snapshot expired; restart pagination from page 1.",
-      429: `Rate or UTC daily limit reached. Retry-After: ${retryAfter ?? "unknown"}s.`,
+      429: `Rate or UTC daily limit reached. Wait for Retry-After: ${retryAfter ?? "back off before retrying"}.`,
       503: "Snapshot unavailable or service protection active; retry shortly.",
     };
     console.error(`HTTP ${response.status}: ${guidance[response.status] ?? "Request failed."}`);
@@ -170,9 +164,26 @@ async function main(): Promise<void> {
   }
 
   const payload = (await response.json()) as {
-    items?: Array<{ symbol?: string; asset?: string; links?: RouteLinks }>;
+    items?: unknown[];
+    exchanges?: Array<Record<string, unknown>>;
+    expires_at_ms?: number;
+    stale?: boolean;
+    overall_status?: string;
+    mode?: string;
   };
-  console.log(JSON.stringify(payload, null, 2));
+  if (payload.stale || (payload.expires_at_ms != null && payload.expires_at_ms <= Date.now())) {
+    throw new Error("Stale or expired snapshot; wait for a fresh generation.");
+  }
+  if (payload.overall_status === "unavailable") throw new Error("Snapshot unavailable.");
+  if (payload.mode === "degraded" || payload.overall_status === "degraded") {
+    console.error("Degraded snapshot; verify timestamps before use.");
+  }
+  if (payload.items?.length === 0 || payload.exchanges?.length === 0) {
+    console.error("No matches in this snapshot; missing is not zero.");
+  }
+  const result = payload.exchanges?.map(({ id, display_name, perp_supported, spot_supported, trader_route_import_supported }) =>
+    ({ id, display_name, perp_supported, spot_supported, trader_route_import_supported })) ?? payload;
+  console.log(JSON.stringify(result, null, 2));
 }
 
 main().catch((err: unknown) => {

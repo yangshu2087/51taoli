@@ -23,14 +23,14 @@ curl -sS "https://mcp.51taoli.com/v1/funding?limit=5"
 Subscribe to extreme funding updates in any reader or automation flow:
 
 ```text
-https://mcp.51taoli.com/rss/funding.xml
+https://mcp.51taoli.com/rss/funding.xml?lang=en
 ```
 
 ---
 
 ## Step 2: Check What Makes a Funding Pair Actually Work
 
-Never rank funding opportunities by a single raw percentage alone:
+Use the free `calculate_funding_payback` tool with the inputs advertised by `tools/list`. Include costs once and compare [native intervals and counterexamples](../docs/en/FORMULAS.md):
 
 1. **Interval mismatch:** A `1h` funding rate of `0.05%` and an `8h` funding rate of `0.05%` settle on completely different cadences. Always inspect both `long_interval_hours` and `short_interval_hours`.
 2. **Entry & exit friction:** Positive net funding can be wiped out by a negative opening spread or wide closing spread. Open the route's `details` link (`https://51taoli.com/arbitrage/?slug=...`) to use the free 20-level orderbook & slippage simulator and estimate entry/exit cost and payback time.
@@ -63,8 +63,8 @@ Via Paid MCP (`https://api.51taoli.com/developer/mcp`):
 
 Every Free Edge (`https://mcp.51taoli.com`) funding or opportunity response includes canonical absolute links back to 51taoli:
 
-- **`details`**: `https://51taoli.com/arbitrage/?slug=...` — inspect live 20-level depth, slippage simulation, history charts, and funding cadence (single-venue funding items link to `https://51taoli.com/funding?...`).
-- **`monitor`**: `https://51taoli.com/monitor?kind=route_opportunity&create=1&...` — pre-fills the web alert form for your manual review and confirmation (Starter: 25 monitors · TG + 3 Feishu; Pro: 200 monitors · TG + 8 Feishu).
+- **`details`**: `https://51taoli.com/arbitrage/?slug=...` — inspect live 20-level depth, slippage simulation, history charts, and funding cadence (single-venue funding items link to `https://51taoli.com/funding/?...`).
+- **`monitor`**: `https://51taoli.com/monitor/?kind=route_opportunity&create=1&...` — pre-fills the web alert form for your manual review and confirmation (Starter: 25 monitors · TG + 3 Feishu; Pro: 200 monitors · TG + 8 Feishu).
 
 > **Read-only boundary:** Opening a pre-filled `/monitor` link never creates an alert automatically. Sign in, check quote freshness, and confirm delivery targets (Telegram `@taoli51_bot` / Lark/Feishu).
 
@@ -74,4 +74,4 @@ Every Free Edge (`https://mcp.51taoli.com`) funding or opportunity response incl
 
 - **`null` / `N/A` is not zero:** A `null` 1d/3d/7d settled funding value means the official summary is unavailable, expired, or not applicable (e.g., spot-only leg) — never zero funding.
 - **Estimated next net funding is not guaranteed profit:** Funding rates fluctuate until settlement; trading fees, spread cost, and actual exchange borrow costs still apply.
-- **Execution boundary:** 51taoli APIs and MCP tools are strictly read-only. If you execute trades, use your own independent self-hosted [`51taoli-trader`](https://51taoli.com/download) node (currently supporting one-click route import for 15 exchanges across T1 & T2).
+- **Execution boundary:** 51taoli APIs and MCP tools are strictly read-only. If you execute trades, use your own independent self-hosted [`51taoli-trader`](https://51taoli.com/download/) node (currently supporting one-click route import for 42 exchanges; 5 observation-only; import never submits an order and live permissions apply).

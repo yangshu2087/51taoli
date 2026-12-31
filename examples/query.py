@@ -5,6 +5,13 @@ License: MIT (example code only).
 Data Notice: This MIT license covers this sample script only and does NOT grant
 commercial redistribution rights for 51taoli market data, snapshots, or feeds.
 
+This sample sends REST GET requests, not MCP calls.
+Free MCP https://mcp.51taoli.com/mcp (5 tools): get_data_status,
+scan_top_opportunities, scan_funding_arbitrage, calculate_funding_payback,
+list_exchanges. Scans: limit <= 50, no scope. Read-only prompts/resources.
+Paid MCP https://api.51taoli.com/developer/mcp: Bearer, Starter 7 / Pro 8.
+REST uses separate paths and limits; only explicit paid mode sends a key.
+
 Usage:
   # Free Edge & Public Directory (no API key required)
   python3 examples/query.py --endpoint opportunities --limit 5
@@ -27,6 +34,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -44,16 +52,9 @@ def build_request(args: argparse.Namespace) -> tuple[str, dict[str, str]]:
     if args.endpoint == "exchanges":
         return f"{PAID_BASE_URL}/v2/public/exchanges", headers
 
-    mode = args.mode
-    if mode is None:
-        if args.endpoint == "signals":
-            mode = "free"
-        elif args.endpoint in ("routes", "risk-intel", "rankings"):
-            mode = "paid"
-        else:
-            mode = "paid" if os.environ.get("TAOLI_API_KEY") else "free"
-
-    if mode == "free":
+    if args.mode == "free":
+        if args.scope:
+            raise SystemExit("--scope is for paid scans only.")
         if args.endpoint == "opportunities":
             params = {"limit": args.limit}
             if args.asset:
@@ -106,7 +107,7 @@ def build_request(args: argparse.Namespace) -> tuple[str, dict[str, str]]:
         return f"{PAID_BASE_URL}/developer/v2/routes?{urlencode(params)}", headers
 
     if args.endpoint == "opportunities":
-        params = {"scope": args.scope, "limit": args.limit}
+        params = {"scope": args.scope or "top200", "limit": args.limit}
         if args.asset:
             params["symbol"] = args.asset
         if args.venue:
@@ -114,7 +115,7 @@ def build_request(args: argparse.Namespace) -> tuple[str, dict[str, str]]:
         return f"{PAID_BASE_URL}/developer/v1/opportunities?{urlencode(params)}", headers
 
     if args.endpoint == "funding":
-        params = {"scope": args.scope, "limit": args.limit}
+        params = {"scope": args.scope or "top200", "limit": args.limit}
         if args.asset:
             params["symbol"] = args.asset
         if args.venue:
@@ -151,7 +152,7 @@ def fetch_json(url: str, headers: dict[str, str], timeout: float = 10.0) -> dict
             401: "Check TAOLI_API_KEY (missing, malformed, expired, or revoked).",
             403: "Check your Starter/Pro subscription tier for this endpoint or scope.",
             409: "Cursor snapshot expired; restart pagination from page 1.",
-            429: f"Rate or UTC daily limit reached. Retry-After: {retry_after or 'see headers'}s.",
+            429: f"Rate or UTC daily limit reached. Wait for Retry-After: {retry_after or 'back off before retrying'}.",
             503: "Snapshot unavailable or service circuit protection active; retry shortly.",
         }
         hint = hints.get(exc.code, "Request failed.")
@@ -167,8 +168,8 @@ def main() -> None:
     parser.add_argument(
         "--mode",
         choices=("free", "paid"),
-        default=None,
-        help="API tier (auto-selected by endpoint & TAOLI_API_KEY when omitted).",
+        default="free",
+        help="Use paid only for Developer REST (default: free).",
     )
     parser.add_argument(
         "--endpoint",
@@ -177,7 +178,7 @@ def main() -> None:
     )
     parser.add_argument("--asset", default="", help="Asset symbol (e.g. BTC). Required for risk-intel.")
     parser.add_argument("--venue", default="", help="Optional exchange filter (e.g. binance).")
-    parser.add_argument("--scope", choices=("top200", "full"), default="top200", help="Paid scan scope (`full` requires Pro).")
+    parser.add_argument("--scope", choices=("top200", "full"), help="Paid scan scope (`full` requires Pro).")
     parser.add_argument("--window", choices=("1d", "3d"), default="3d", help="Window for Pro historical rankings (1d or 3d).")
     parser.add_argument("--cursor", default="", help="Opaque cursor for /developer/v2/routes pagination.")
     parser.add_argument("--limit", type=int, default=5, help="Result limit.")
@@ -185,6 +186,18 @@ def main() -> None:
 
     url, headers = build_request(args)
     data = fetch_json(url, headers)
+    expires = data.get("expires_at_ms")
+    if data.get("stale") or (expires is not None and expires <= time.time() * 1000):
+        raise SystemExit("Stale or expired snapshot; wait for a fresh generation.")
+    if data.get("overall_status") == "unavailable":
+        raise SystemExit("Snapshot unavailable.")
+    if "degraded" in (data.get("mode"), data.get("overall_status")):
+        print("Degraded snapshot; verify timestamps before use.", file=sys.stderr)
+    if data.get("items") == [] or data.get("exchanges") == []:
+        print("No matches in this snapshot; missing is not zero.", file=sys.stderr)
+    if args.endpoint == "exchanges":
+        fields = ("id", "display_name", "perp_supported", "spot_supported", "trader_route_import_supported")
+        data = [{key: row.get(key) for key in fields} for row in data["exchanges"]]
     print(json.dumps(data, indent=2, ensure_ascii=False))
 
 

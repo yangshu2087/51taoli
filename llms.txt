@@ -1,20 +1,28 @@
-# 51taoli (51套利)
+# 51taoli / 51套利研究组
 
 > Cross-exchange crypto & TradFi/RWA arbitrage intelligence across 47 exchanges (45 perp + 31 spot, T1–T5), native-interval funding rates, V2 strong spread signals, 20-level orderbook slippage simulation, and asset risk intelligence. Strictly read-only research & monitoring — never executes orders and never touches exchange private keys.
 
 ## Quick Connect for AI Agents (Remote Streamable HTTP MCP)
 
-- Free Public MCP (no key, no sign-up, 3 tools, Top 200 & V2 summaries, no artificial delay): `https://mcp.51taoli.com/mcp`
-- Paid Professional MCP (Starter / Pro `Authorization: Bearer <YOUR_KEY>`, 8 tools): `https://api.51taoli.com/developer/mcp`
-- Web Live Desk: `https://51taoli.com`
-- Unified 47-Exchange Directory (`/go/<id>` official & partner rebate sync): `https://51taoli.com/exchanges`
-- Web MCP & API Hub: `https://51taoli.com/mcp-api`
-- Pricing & Unified Subscription: `https://51taoli.com/subscription`
+- Free Public MCP (no key, no sign-up, 5 tools, read-only prompts and resources, Top 200 & V2 summaries, no artificial delay): `https://mcp.51taoli.com/mcp`
+- Paid Professional MCP (Starter 7 tools / Pro 8 tools, `Authorization: Bearer <YOUR_KEY>`): `https://api.51taoli.com/developer/mcp`
+- Official X: https://x.com/51taoli
+- Official YouTube: https://www.youtube.com/@51taoli
+- English API hub: https://51taoli.com/en/mcp-api/
+- Guides: https://51taoli.com/guides/
+- Funding: https://51taoli.com/funding/
+- Web Live Desk: `https://51taoli.com/`
+- Unified 47-Exchange Directory: `https://51taoli.com/exchanges/`
+- Web MCP & API Hub: `https://51taoli.com/mcp-api/`
+- Pricing & Unified Subscription: `https://51taoli.com/subscription/`
 
 ### Free MCP Tools (`https://mcp.51taoli.com/mcp`)
 - `get_data_status`: Check snapshot freshness and 47-venue health across all 4 public snapshots (`markets`, `opportunities`, `funding`, `signals`).
 - `scan_top_opportunities`: Scan Top 200 cross-exchange spread opportunities and optional V2 strong signals. Params: `symbol`, `venue`, `long_venue`, `short_venue`, `domain` (`all|crypto|tradfi`), `route_type`, `min_spread_pct`, `include_signals`, `limit` (1–50).
 - `scan_funding_arbitrage`: Scan extreme cross-exchange funding pairs or single-venue rates with native intervals preserved. Params: `symbol`, `venue`, `domain`, `view` (`pairs|single`), `min_net_rate_pct`, `limit` (1–50).
+- `calculate_funding_payback`: Estimate hours to recover costs from hourly net funding. A nonpositive net rate cannot recover positive costs.
+- `list_exchanges`: Check market coverage and self-hosted import eligibility.
+- Free scans: `limit` 1–50, no `scope` input. Discover arguments via `tools/list`. Read-only `prompts/list` and `resources/list` are separate from the five tools.
 
 ### Paid MCP Tools (`https://api.51taoli.com/developer/mcp`)
 - `get_data_status`: Check shared snapshot clocks and 47-venue health without recomputation.
@@ -31,9 +39,9 @@
 - `GET https://mcp.51taoli.com/v1/funding` — Native-interval funding arbitrage (`view=pairs|single`, `symbol`, `venue`, `domain`, `min_net_rate_pct`, `sort`, `limit`).
 - `GET https://mcp.51taoli.com/v1/signals` — V2 strong signals & compact risk highlights (`category=all|spread|funding|risk`, `symbol`, `venue`, `limit`).
 - `GET https://mcp.51taoli.com/v1/status` — Snapshot clocks and 47-venue health.
-- `GET https://api.51taoli.com/v2/public/exchanges` — Full 47-exchange directory (45 perp + 31 spot, T1–T5 tiers, 15 trader-import-supported venues, base taker fees, `/go/<id>` official/partner rebate sync metadata).
+- `GET https://api.51taoli.com/v2/public/exchanges` — Full 47-exchange directory (45 perp + 31 spot, T1–T5 tiers, 42 import-eligible, 5 observation-only, base taker fees).
 
-## Free Channelized RSS 2.0 Feeds (Edge-Cached 30–60s, optional `?exchange=` / `?venue=` filter)
+## Free Channelized RSS 2.0 Feeds (Edge-Cached 30–60s, English via `?lang=en`, optional `?exchange=` / `?venue=` filter)
 - V2 Strong Signals: `https://mcp.51taoli.com/rss/signals.xml`
 - Extreme Funding Rates: `https://mcp.51taoli.com/rss/funding.xml`
 - Core Risk Summary: `https://mcp.51taoli.com/rss/risk.xml`
@@ -51,16 +59,15 @@
 
 ## Deep Links Back to 51taoli.com
 Every Free Edge (`https://mcp.51taoli.com`) opportunity, funding, and signal response returns canonical absolute URLs under `links`:
-- `details`: `https://51taoli.com/arbitrage/?slug=...` (route detail workbench with history charts and free 20-level orderbook slippage simulation; single-venue funding links to `/funding?...`; risk items link to `/?drawer=announcements` or `/?drawer=transfers`).
-- `monitor`: `https://51taoli.com/monitor?kind=route_opportunity&create=1&...` (pre-fills alert form only; requires user confirmation; read-only MCP never creates alerts automatically).
+- `details`: `https://51taoli.com/arbitrage/?slug=...` (route detail workbench with history charts and free 20-level orderbook slippage simulation; single-venue funding links to `/funding/?...`; risk items link to `/?drawer=announcements` or `/?drawer=transfers`).
+- `monitor`: `https://51taoli.com/monitor/?kind=route_opportunity&create=1&...` (pre-fills alert form only; requires user confirmation; read-only MCP never creates alerts automatically).
 
 ## Exchange Coverage & Execution Layering
 - Market Intelligence (Web / API / MCP): 47 exchanges (45 perp + 31 spot) across T1 (7), T2 (9), T3 (16), T4 (13), and T5 (2).
-- Personal Trading Terminal (`51taoli-trader`): Currently supports one-click route import for 15 exchanges (T1: Binance, OKX, Bybit, Bitget, Gate, Hyperliquid, Aster; T2: HTX, Kraken, Backpack, KuCoin, Nado, Arcus, Lighter, MEXC). Remaining venues are read-only market monitoring venues planned for staged onboarding.
-- Unified 47-Exchange Directory (`/exchanges` & `/go/<id>`): Automatically syncs official links and latest partner rebate details; exact rebate terms are subject to exchange confirmation and live page display.
+- Self-hosted `51taoli-trader`: one-click route import for 42 exchanges. Five observation-only venues: BYDFi, GMTrade, Binance Alpha, BybitFi, GateFi. Import never submits orders. Check both legs, instrument, node version and live account permissions.
 
 ## Plans & Quotas (Unified Web + Alerts + MCP/API)
-- Free ($0 · Forever): 47-exchange live spread & funding desks, no-login 20-level orderbook slippage simulation, 15-venue trader launch, no-key 3-tool MCP / REST / 3 RSS feeds, public `/v2/public/exchanges`, edge fair-use rate limit.
+- Free ($0 · Forever): 47-exchange live spread & funding desks, no-login 20-level orderbook slippage simulation, 42-venue route import, no-key 5-tool MCP / REST / 3 RSS feeds, public `/v2/public/exchanges`, edge fair-use rate limit.
 - Starter ($19/mo, $199/yr): 25 real-time monitors, Telegram `@taoli51_bot` + 3 Lark/Feishu channels, paid 7-tool MCP & Developer API incl. `/developer/v2/routes` cursor pagination (20 req/min · 1,500 req/UTC day personal cap), full-market exact routes, 1/3/7d settled funding, single-asset risk intel, 1:1 paid points.
 - Pro ($99/mo, $999/yr): 200 real-time monitors, Telegram `@taoli51_bot` + 8 Lark/Feishu channels, paid 8-tool MCP & Developer API (60 req/min · 15,000 req/UTC day personal cap), full-market scanning (`scope=full`, `limit<=100`), 1d/3d historical rankings, batch risk intel (up to 20 assets), 1:1 paid points, yearly plan gifts 10 Starter 1-month redeem codes.
 
@@ -69,12 +76,16 @@ Every Free Edge (`https://mcp.51taoli.com`) opportunity, funding, and signal res
 2. Missing (`null` / `N/A`) is NOT zero — never interpret missing funding, fees, announcements, or transfer status as zero risk or zero cost.
 3. Lending collection is disabled in V2 Phase 1 (`lending.available: false`); never assume zero borrow cost or unlimited borrow availability.
 4. Preserve native funding settlement intervals (`1h` / `4h` / `8h`) rather than comparing raw percentages across different intervals.
-5. Strictly read-only: never claim to execute trades or automatically create monitors.
+5. Mark degraded data explicitly. Withhold expired snapshots. Empty results mean no matches; HTTP 429 means wait for `Retry-After`.
+6. Strictly read-only: never claim to execute trades or automatically create monitors.
 
 ## Canonical Docs & Specs in This Repository
 - English README: `https://github.com/yangshu2087/51taoli/blob/main/README.md`
 - Chinese README: `https://github.com/yangshu2087/51taoli/blob/main/README.zh-CN.md`
 - OpenAPI 3.1 Spec: `https://github.com/yangshu2087/51taoli/blob/main/openapi.yaml`
-- MCP Server Card: `https://github.com/yangshu2087/51taoli/blob/main/mcp/server-card.json`
+- Registry manifest: `https://github.com/yangshu2087/51taoli/blob/main/server.json`
+- English research: `docs/en/FORMULAS.md`, `docs/en/EXCHANGES-47.md`, `docs/en/FAQ.md`
+- Cite `CITATION.cff` and observation times; `DATA-NOTICE.md` governs market data. MIT covers examples, scripts and templates.
+- Extended MCP Server Card: `https://github.com/yangshu2087/51taoli/blob/main/mcp/server-card.json`
 - Runnable Examples: `examples/query.py`, `examples/query.ts`, `examples/query.sh`, `examples/n8n.json`
 - Playbooks: `recipes/funding-arbitrage.md`, `recipes/spread-alert.md`, `recipes/risk.md`

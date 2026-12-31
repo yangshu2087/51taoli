@@ -76,7 +76,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Deduplicate RSS items using workflow static data and format a clean broadcast message.\nconst staticData = $getWorkflowStaticData('global');\nif (!Array.isArray(staticData.seenIds)) {\n  staticData.seenIds = [];\n}\nconst seen = new Set(staticData.seenIds);\nconst output = [];\n\nfor (const item of $input.all()) {\n  const d = item.json || {};\n  const guid = String(d.guid || d.id || d.link || d.title || '');\n  if (!guid || seen.has(guid)) continue;\n  seen.add(guid);\n\n  const title = String(d.title || '51taoli Signal').trim();\n  const summary = String(d.contentSnippet || d.content || '').replace(/\\s+/g, ' ').trim().slice(0, 280);\n  const link = String(d.link || 'https://51taoli.com/mcp-api').trim();\n  const pubDate = String(d.isoDate || d.pubDate || '').trim();\n\n  const text = [\n    `[51taoli] ${title}`,\n    summary ? summary : null,\n    pubDate ? `Time: ${pubDate}` : null,\n    `Open: ${link}`,\n    'Note: Read-only market snapshot; missing values are N/A (not zero). Not financial advice.'\n  ].filter(Boolean).join('\\n');\n\n  output.push({ json: { guid, title, link, pubDate, text } });\n}\n\nstaticData.seenIds = Array.from(seen).slice(-500);\nreturn output.slice(0, 5);"
+        "jsCode": "// Deduplicate RSS items using workflow static data and format a clean broadcast message.\nconst staticData = $getWorkflowStaticData('global');\nif (!Array.isArray(staticData.seenIds)) {\n  staticData.seenIds = [];\n}\nconst seen = new Set(staticData.seenIds);\nconst output = [];\n\nfor (const item of $input.all()) {\n  const d = item.json || {};\n  const guid = String(d.guid || d.id || d.link || d.title || '');\n  if (!guid || seen.has(guid)) continue;\n\n  const title = String(d.title || '51taoli Signal').trim();\n  const summary = String(d.contentSnippet || d.content || '').replace(/\\s+/g, ' ').trim().slice(0, 280);\n  const link = String(d.link || 'https://51taoli.com/mcp-api/').trim();\n  const pubDate = String(d.isoDate || d.pubDate || '').trim();\n\n  const text = [\n    `[51taoli] ${title}`,\n    summary ? summary : null,\n    `Published: ${pubDate || 'N/A'}`,\n    `Open: ${link}`,\n    'Read-only snapshot. Check timestamps and data status; delayed or degraded data is not live. Missing ≠ zero. Not financial advice.\\n只读快照，请核对发布时间及数据状态；延迟或降级时勿作实时行情，缺失不等于零。'\n  ].filter(Boolean).join('\\n');\n\n  output.push({ json: { guid, title, link, pubDate, text } });\n  seen.add(guid);\n  if (output.length === 5) break;\n}\n\nstaticData.seenIds = Array.from(seen).slice(-500);\nreturn output;"
       },
       "id": "dedup-format",
       "name": "Deduplicate & Format Alert",
@@ -214,6 +214,6 @@
   },
   "meta": {
     "templateCredsSetupCompleted": false,
-    "notes": "MIT-licensed example template for personal/internal automation. Commercial redistribution of 51taoli feeds or market data requires separate authorization."
+    "notes": "Poll every 5 minutes. Only the first 5 unique unseen items are marked per run; others must still be in the next feed. Check freshness and degraded status. 每 5 分钟轮询，仅标记本轮输出的至多 5 条；下轮依赖源仍保留余项。注意延迟与降级。 MIT template; commercial redistribution of feeds requires separate authorization."
   }
 }

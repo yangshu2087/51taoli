@@ -1,10 +1,49 @@
-# 51taoli — English Overview
+# 51taoli — English quickstart
 
-The main English README is now located at [`README.md`](README.md).
+51taoli / 51套利研究组 · [X](https://x.com/51taoli) · [YouTube](https://www.youtube.com/@51taoli)
 
-- **English Main README (MCP, REST API, RSS, Pricing & Examples):** [`README.md`](README.md)
-- **Chinese Full Guide (中文完整版):** [`README.zh-CN.md`](README.zh-CN.md)
-- **AI Agent Quick Index:** [`llms.txt`](llms.txt)
-- **OpenAPI 3.1 Spec:** [`openapi.yaml`](openapi.yaml)
-- **MCP Server Card:** [`mcp/server-card.json`](mcp/server-card.json)
-- **Full Product Docs (Chinese-first):** [`docs/README.md`](docs/README.md)
+[Full guide](README.md) · [中文](README.zh-CN.md) · [MCP hub](https://51taoli.com/en/mcp-api/) · [Guides](https://51taoli.com/guides/) · [Funding](https://51taoli.com/funding/)
+
+Read-only markets across **47 exchanges (45 derivatives / 31 spot)**. The [self-hosted terminal](https://51taoli.com/download/) accepts one-click route import for **42 exchanges**; **5 are observation-only** (BYDFi, GMTrade, Binance Alpha, BybitFi, GateFi). Import never places an order. Check both legs, the node version and live account permissions.
+
+## Connect via Streamable HTTP
+
+**Free** · `https://mcp.51taoli.com/mcp` · no key. Five independent tools: `get_data_status`, `scan_top_opportunities`, `scan_funding_arbitrage`, `calculate_funding_payback`, `list_exchanges`. Scans use `limit` 1–50 and **no `scope`**. Read-only `prompts` and `resources` are separate capabilities.
+
+**Developer** · `https://api.51taoli.com/developer/mcp` · Bearer API key. Starter: 7 tools; Pro: 8 tools. Use `tools/list` on the selected remote; do not assume the catalogs are additive.
+
+| Client | Free setup |
+| --- | --- |
+| Claude Code | `claude mcp add --transport http taoli https://mcp.51taoli.com/mcp` |
+| Claude Desktop | Settings → Connectors → Add custom connector → paste the free URL and connect without authentication. For local stdio configuration use the bridge below instead. |
+| Cursor | In `.cursor/mcp.json`: `{"mcpServers":{"taoli":{"url":"https://mcp.51taoli.com/mcp"}}}` |
+| Codex CLI | `codex mcp add taoli --url https://mcp.51taoli.com/mcp` |
+| ChatGPT | If enabled for your workspace, turn on Developer mode under Settings → Apps → Advanced settings. Create a custom app with the free MCP URL and **No authentication**. |
+| Generic MCP | Select Streamable HTTP, set the free URL without headers, initialize, then request `tools/list`. |
+
+**Claude Desktop stdio alternative** (Node.js and `npx` required): merge this entry into `claude_desktop_config.json` and restart Desktop. Do not configure both paths.
+
+```json
+{"mcpServers":{"taoli":{"command":"npx","args":["-y","mcp-remote","https://mcp.51taoli.com/mcp"]}}}
+```
+
+For paid access, set `TAOLI_API_KEY` privately. Use only clients supporting custom Bearer headers; never paste a key into chat or commit it to a project. Claude Code can store the expanded header in local configuration.
+
+```bash
+claude mcp add --transport http taoli-paid https://api.51taoli.com/developer/mcp --header "Authorization: Bearer $TAOLI_API_KEY"
+codex mcp add taoli-paid --url https://api.51taoli.com/developer/mcp --bearer-token-env-var TAOLI_API_KEY
+```
+
+For Cursor use `{"mcpServers":{"taoli-paid":{"url":"https://api.51taoli.com/developer/mcp","headers":{"Authorization":"Bearer ${env:TAOLI_API_KEY}"}}}}`. Other HTTP clients: send `Authorization: Bearer <key>` only to the developer URL. If the connector offers no custom headers, use the free remote.
+
+## Check the data
+
+Call `get_data_status` first, then `scan_top_opportunities` with `{"limit":3}`. For free REST, try `curl -sS "https://mcp.51taoli.com/v1/funding?limit=3"`. An empty list is not a zero rate. Withhold expired results and honor `Retry-After` on HTTP 429.
+
+Three RSS feeds: [signals](https://mcp.51taoli.com/rss/signals.xml?lang=en), [funding](https://mcp.51taoli.com/rss/funding.xml?lang=en), [risk](https://mcp.51taoli.com/rss/risk.xml?lang=en). Append `?lang=en` to any feed for English. [n8n template](examples/n8n.json): configure Telegram or Discord before activation. Every five minutes it marks only the first five unique items emitted; items six and seven remain eligible if the feed still contains them. This is not a durable queue or delivery receipt. Check publication time and `get_data_status`: delayed, stale or degraded feeds are not live quotes.
+
+[Formulas](docs/en/FORMULAS.md) · [47 exchanges](docs/en/EXCHANGES-47.md) · [FAQ](docs/en/FAQ.md)
+
+[AI index](llms.txt) · [OpenAPI](openapi.yaml) · [Registry manifest](server.json) · [Extended card](mcp/server-card.json) · [Product docs](docs/README.md)
+
+[MIT](LICENSE) · [Data notice](DATA-NOTICE.md) · [Changelog](CHANGELOG.md) · [Cite](CITATION.cff)

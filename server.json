@@ -1,0 +1,38 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.51taoli/market-intelligence",
+  "title": "51taoli / 51套利研究组",
+  "description": "Spreads & funding: 5 free tools (no key, limit=50 max, no scope); Starter 7 / Pro 8 via Bearer key.",
+  "repository": {
+    "url": "https://github.com/yangshu2087/51taoli",
+    "source": "github"
+  },
+  "version": "2.0.0",
+  "websiteUrl": "https://51taoli.com/en/mcp-api/",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.51taoli.com/mcp"
+    },
+    {
+      "type": "streamable-http",
+      "url": "https://api.51taoli.com/developer/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Starter or Pro developer authorization.",
+          "isRequired": true,
+          "isSecret": true,
+          "value": "Bearer {TAOLI_API_KEY}",
+          "variables": {
+            "TAOLI_API_KEY": {
+              "description": "51taoli developer API key without the Bearer prefix.",
+              "isRequired": true,
+              "isSecret": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

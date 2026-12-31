@@ -1,6 +1,10 @@
 # 51taoli 使用指南
 
-[官网](https://51taoli.com) · [47 家交易所](https://51taoli.com/exchanges) · [GitHub 首页](../README.md) · [关键词搜索](SEARCH.md) · [English](../README.en.md)（最近校对：2026-12-30）
+[官网](https://51taoli.com/) · [47 家交易所](https://51taoli.com/exchanges/) · [GitHub 首页](../README.md) · [关键词搜索](SEARCH.md) · [English](../README.en.md)（最近校对：2026-12-31）
+
+51taoli / 51套利研究组 · 行情覆盖 **47 家交易所（45 合约 / 31 现货）**；其中 **42 家**支持一键带入自托管交易端，**5 家仅观察**。带入不自动下单，能否实盘以节点版本、产品和账户权限为准。
+
+[English formulas](en/FORMULAS.md) · [Exchange coverage](en/EXCHANGES-47.md) · [English FAQ](en/FAQ.md)
 
 ## 第一次来
 
@@ -20,8 +24,8 @@
 | 条件、通知额度（Starter 25 / Pro 200）与排查 | [监控](MONITORING.md) |
 | 交易所公告与跨所充提状态 | [资讯](INFORMATION.md) |
 | 股票代币、股票合约与传统证券 | [TradFi/RWA](TRADFI.md) |
-| 个人交易端、15 所一键带入与分波段接入 | [个人交易端](TRADER.md) |
-| Free / Starter / Pro 套餐、兑换码与合作返佣 | [订阅与账户](SUBSCRIPTION.md) |
+| 个人交易端、42 所一键带入与 5 所仅观察 | [个人交易端](TRADER.md) |
+| Free / Starter / Pro 套餐、兑换码与积分 | [订阅与账户](SUBSCRIPTION.md) |
 | 自然语言问答、群内互动与命令 | [Telegram](TELEGRAM.md) |
 
 ## 官网分步图文
@@ -37,11 +41,10 @@
 - [关注公告、充提与风控变化](https://51taoli.com/guides/exchange-information/?utm_source=github)
 - [定制自己的 47 所看盘视图](https://51taoli.com/guides/market-display-settings/?utm_source=github)
 - [查权益、付款与通知额度](https://51taoli.com/guides/subscription-and-account/?utm_source=github)
-- [分享邀请链接，查看推广与积分记录](https://51taoli.com/guides/referrals-and-points/?utm_source=github)
 - [在自己的服务器 6 步安装交易端](https://51taoli.com/guides/trader-installation/?utm_source=github)
-- [接入个人节点，把 15 所行情路线一键带过去](https://51taoli.com/guides/connect-trading-node/?utm_source=github)
+- [接入个人节点，把 42 所行情路线一键带过去](https://51taoli.com/guides/connect-trading-node/?utm_source=github)
 - [股票代币和股票合约有什么区别？](https://51taoli.com/guides/tokenized-stocks-and-perpetuals/?utm_source=github)
-- [用免费 AI MCP 与 3 路 RSS 搭建自动化套利助理](https://51taoli.com/guides/ai-mcp-and-rss-automation/?utm_source=github)
+- [用免费 5 工具 MCP 与 3 路 RSS 搭建自动化套利助理](https://51taoli.com/guides/ai-mcp-and-rss-automation/?utm_source=github)
 
 ## 查一个词或一个入口
 
