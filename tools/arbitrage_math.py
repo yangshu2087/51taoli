@@ -14,17 +14,19 @@ Data honesty invariant:
 - Missing (None) inputs are NEVER coerced to zero.
 - Insufficient 20-level depth NEVER extrapolates the last level.
 - Nonpositive hourly net funding carry NEVER yields a finite payback for positive costs.
+- All arithmetic uses isolated localcontext() with exact add/sub/mul and 28-digit
+  ROUND_HALF_EVEN division so caller changes to decimal.getcontext() never affect results.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import Context, Decimal, InvalidOperation, ROUND_HALF_EVEN
+from decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN, localcontext
 from typing import Iterable, Optional, Sequence, Tuple, Union
 
 DecimalLike = Union[Decimal, int, str, float]
 OrderbookLevelInput = Union[Tuple[DecimalLike, DecimalLike], Sequence[DecimalLike]]
 
-MATH_CTX = Context(prec=28, rounding=ROUND_HALF_EVEN)
+DEFAULT_PRECISION = 28
 ZERO = Decimal("0")
 ONE = Decimal("1")
 HUNDRED = Decimal("100")
@@ -32,6 +34,48 @@ TWO_HUNDRED = Decimal("200")
 HOURS_PER_DAY = Decimal("24")
 HOURS_PER_YEAR = Decimal("8760")  # 24 * 365 (simple APR, no compounding)
 MAX_ORDERBOOK_LEVELS = 20
+
+
+def _sig_digits(value: Decimal) -> int:
+    return max(1, len(value.as_tuple().digits))
+
+
+def _exact_mul(a: Decimal, b: Decimal) -> Decimal:
+    if a == ZERO or b == ZERO:
+        return ZERO
+    prec = max(DEFAULT_PRECISION, _sig_digits(a) + _sig_digits(b) + 4)
+    with localcontext() as ctx:
+        ctx.prec = prec
+        ctx.rounding = ROUND_HALF_EVEN
+        return a * b
+
+
+def _exact_add(a: Decimal, b: Decimal) -> Decimal:
+    if a == ZERO:
+        return b
+    if b == ZERO:
+        return a
+    ta = a.as_tuple()
+    tb = b.as_tuple()
+    assert isinstance(ta.exponent, int) and isinstance(tb.exponent, int)
+    high = max(ta.exponent + len(ta.digits), tb.exponent + len(tb.digits))
+    low = min(ta.exponent, tb.exponent)
+    prec = max(DEFAULT_PRECISION, high - low + 4)
+    with localcontext() as ctx:
+        ctx.prec = prec
+        ctx.rounding = ROUND_HALF_EVEN
+        return a + b
+
+
+def _exact_sub(a: Decimal, b: Decimal) -> Decimal:
+    return _exact_add(a, b.copy_negate())
+
+
+def _div(a: Decimal, b: Decimal, prec: int = DEFAULT_PRECISION) -> Decimal:
+    with localcontext() as ctx:
+        ctx.prec = prec
+        ctx.rounding = ROUND_HALF_EVEN
+        return a / b
 
 
 def to_decimal(value: DecimalLike, field_name: str = "value") -> Decimal:
@@ -83,8 +127,15 @@ def quantize_decimal(value: Optional[Decimal], places: int = 6) -> Optional[Deci
         return None
     if places < 0:
         raise ValueError("places must be >= 0")
-    quantum = Decimal("1").scaleb(-places)
-    return value.quantize(quantum, rounding=ROUND_HALF_EVEN)
+    t = value.as_tuple()
+    assert isinstance(t.exponent, int)
+    int_digits = max(1, len(t.digits) + max(0, t.exponent))
+    prec = max(DEFAULT_PRECISION, int_digits + places + 4)
+    with localcontext() as ctx:
+        ctx.prec = prec
+        ctx.rounding = ROUND_HALF_EVEN
+        quantum = Decimal("1").scaleb(-places)
+        return value.quantize(quantum, rounding=ROUND_HALF_EVEN)
 
 
 def signed_midpoint_diff_pct(
@@ -100,9 +151,9 @@ def signed_midpoint_diff_pct(
         return None
     dx = _to_positive_decimal(x, "x")
     dy = _to_positive_decimal(y, "y")
-    num = MATH_CTX.multiply(TWO_HUNDRED, MATH_CTX.subtract(dx, dy))
-    den = MATH_CTX.add(dx, dy)
-    return MATH_CTX.divide(num, den)
+    num = _exact_mul(TWO_HUNDRED, _exact_sub(dx, dy))
+    den = _exact_add(dx, dy)
+    return _div(num, den)
 
 
 @dataclass(frozen=True)
@@ -132,9 +183,9 @@ def calculate_spreads(
     """
     open_spread = signed_midpoint_diff_pct(short_bid, long_ask)
     close_cost = signed_midpoint_diff_pct(short_ask, long_bid)
-    close_spread = -close_cost if close_cost is not None else None
+    close_spread = close_cost.copy_negate() if close_cost is not None else None
     round_trip = (
-        MATH_CTX.subtract(open_spread, close_cost)
+        _exact_sub(open_spread, close_cost)
         if open_spread is not None and close_cost is not None
         else None
     )
@@ -183,7 +234,8 @@ def simulate_orderbook_slippage(
         max_levels: Maximum book depth to walk (1..20, default 20).
 
     Never extrapolates beyond available levels: if depth is insufficient, returns
-    fully_filled=False with vwap=None and slippage_pct=None.
+    fully_filled=False with vwap=None and slippage_pct=None. Uses exact arbitrary-precision
+    products/sums during depth sufficiency checks so tiny shortfalls never round away.
     """
     side_norm = side.strip().lower()
     if side_norm not in ("buy", "sell"):
@@ -246,10 +298,10 @@ def simulate_orderbook_slippage(
             if remaining_base <= ZERO:
                 break
             take_base = avail_qty if avail_qty < remaining_base else remaining_base
-            take_quote = MATH_CTX.multiply(price, take_base)
-            filled_base = MATH_CTX.add(filled_base, take_base)
-            filled_quote = MATH_CTX.add(filled_quote, take_quote)
-            remaining_base = MATH_CTX.subtract(remaining_base, take_base)
+            take_quote = _exact_mul(price, take_base)
+            filled_base = _exact_add(filled_base, take_base)
+            filled_quote = _exact_add(filled_quote, take_quote)
+            remaining_base = _exact_sub(remaining_base, take_base)
             worst_fill = price
             levels_consumed += 1
 
@@ -275,16 +327,16 @@ def simulate_orderbook_slippage(
         for price, avail_qty in book:
             if remaining_quote <= ZERO:
                 break
-            level_quote = MATH_CTX.multiply(price, avail_qty)
+            level_quote = _exact_mul(price, avail_qty)
             if level_quote <= remaining_quote:
                 take_base = avail_qty
                 take_quote = level_quote
             else:
                 take_quote = remaining_quote
-                take_base = MATH_CTX.divide(take_quote, price)
-            filled_base = MATH_CTX.add(filled_base, take_base)
-            filled_quote = MATH_CTX.add(filled_quote, take_quote)
-            remaining_quote = MATH_CTX.subtract(remaining_quote, take_quote)
+                take_base = _div(take_quote, price)
+            filled_base = _exact_add(filled_base, take_base)
+            filled_quote = _exact_add(filled_quote, take_quote)
+            remaining_quote = _exact_sub(remaining_quote, take_quote)
             worst_fill = price
             levels_consumed += 1
 
@@ -309,12 +361,12 @@ def simulate_orderbook_slippage(
         vwap = best_price
         slippage_pct = ZERO
     else:
-        vwap = MATH_CTX.divide(filled_quote, filled_base)
-        ratio = MATH_CTX.divide(vwap, best_price)
+        vwap = _div(filled_quote, filled_base)
+        ratio = _div(vwap, best_price)
         if side_norm == "buy":
-            slippage_pct = MATH_CTX.multiply(HUNDRED, MATH_CTX.subtract(ratio, ONE))
+            slippage_pct = _exact_mul(HUNDRED, _exact_sub(ratio, ONE))
         else:
-            slippage_pct = MATH_CTX.multiply(HUNDRED, MATH_CTX.subtract(ONE, ratio))
+            slippage_pct = _exact_mul(HUNDRED, _exact_sub(ONE, ratio))
 
     return OrderbookSlippageResult(
         side=side_norm,
@@ -390,7 +442,7 @@ def simulate_two_leg_open(
     assert long_leg.vwap is not None and short_leg.vwap is not None
     assert long_leg.slippage_pct is not None and short_leg.slippage_pct is not None
     vwap_open = signed_midpoint_diff_pct(short_leg.vwap, long_leg.vwap)
-    combined_slip = MATH_CTX.add(long_leg.slippage_pct, short_leg.slippage_pct)
+    combined_slip = _exact_add(long_leg.slippage_pct, short_leg.slippage_pct)
     return TwoLegExecutionResult(
         long_leg=long_leg,
         short_leg=short_leg,
@@ -443,7 +495,7 @@ def _resolve_leg_hourly_funding(
         return None, None, f"missing_{side_label}_perp_funding"
     rate = to_decimal(leg.rate_pct, f"{side_label}.rate_pct")
     interval = _to_positive_decimal(leg.interval_hours, f"{side_label}.interval_hours")
-    return MATH_CTX.divide(rate, interval), interval, None
+    return _div(rate, interval), interval, None
 
 
 def calculate_funding_carry(
@@ -483,9 +535,9 @@ def calculate_funding_carry(
         )
 
     assert long_hourly is not None and short_hourly is not None
-    hourly_net = MATH_CTX.subtract(short_hourly, long_hourly)
-    daily_net = MATH_CTX.multiply(hourly_net, HOURS_PER_DAY)
-    annualized_net = MATH_CTX.multiply(hourly_net, HOURS_PER_YEAR)
+    hourly_net = _exact_sub(short_hourly, long_hourly)
+    daily_net = _exact_mul(hourly_net, HOURS_PER_DAY)
+    annualized_net = _exact_mul(hourly_net, HOURS_PER_YEAR)
     return FundingCarryResult(
         available=True,
         long_leg_type=long_leg.leg_type.strip().lower(),
@@ -524,16 +576,17 @@ def calculate_funding_payback(
     short_open_fee_pct: Optional[DecimalLike],
     long_close_fee_pct: Optional[DecimalLike],
     short_close_fee_pct: Optional[DecimalLike],
-    entry_spread_cost_pct: DecimalLike = ZERO,
-    slippage_cost_pct: DecimalLike = ZERO,
-    extra_cost_pct: DecimalLike = ZERO,
-    hourly_borrow_cost_pct: DecimalLike = ZERO,
+    entry_spread_cost_pct: Optional[DecimalLike] = ZERO,
+    slippage_cost_pct: Optional[DecimalLike] = ZERO,
+    extra_cost_pct: Optional[DecimalLike] = ZERO,
+    hourly_borrow_cost_pct: Optional[DecimalLike] = ZERO,
 ) -> FundingPaybackResult:
     """Estimate hours to recover four-leg fees + spread/slippage costs from net funding carry.
 
     - All percentage inputs are percentages of one-leg notional (e.g. 0.05 means 0.05%).
-    - Any missing (None) fee leg or missing perpetual funding rate returns status="unavailable"
-      (missing != zero). Explicit 0 is accepted for zero-fee venues.
+    - Any missing (None) fee leg, missing perpetual funding rate, or explicitly passed None
+      cost input (e.g. slippage_cost_pct=None from insufficient depth) returns
+      status="unavailable" (missing != zero). Explicit 0 is accepted.
     - Nonpositive total cost needs no recovery (payback_hours = 0).
     - Positive total cost with nonpositive net hourly carry has NO finite payback (None).
     """
@@ -544,14 +597,23 @@ def calculate_funding_payback(
         ("long_close_fee_pct", long_close_fee_pct),
         ("short_close_fee_pct", short_close_fee_pct),
     )
+    cost_inputs = (
+        ("entry_spread_cost_pct", entry_spread_cost_pct),
+        ("slippage_cost_pct", slippage_cost_pct),
+        ("extra_cost_pct", extra_cost_pct),
+        ("hourly_borrow_cost_pct", hourly_borrow_cost_pct),
+    )
     missing_fees = [name for name, val in fee_inputs if val is None]
+    missing_costs = [name for name, val in cost_inputs if val is None]
 
-    if not carry.available or missing_fees:
+    if not carry.available or missing_fees or missing_costs:
         reasons = []
         if carry.reason:
             reasons.append(carry.reason)
         if missing_fees:
             reasons.append("missing_fee:" + ",".join(missing_fees))
+        if missing_costs:
+            reasons.append("missing_cost:" + ",".join(missing_costs))
         return FundingPaybackResult(
             status="unavailable",
             four_leg_fee_pct=None,
@@ -568,18 +630,23 @@ def calculate_funding_payback(
     fees = [to_decimal(val, name) for name, val in fee_inputs if val is not None]
     four_leg_fee = ZERO
     for val in fees:
-        four_leg_fee = MATH_CTX.add(four_leg_fee, val)
+        four_leg_fee = _exact_add(four_leg_fee, val)
+
+    assert entry_spread_cost_pct is not None
+    assert slippage_cost_pct is not None
+    assert extra_cost_pct is not None
+    assert hourly_borrow_cost_pct is not None
     entry_cost = to_decimal(entry_spread_cost_pct, "entry_spread_cost_pct")
     slip_cost = _to_nonnegative_decimal(slippage_cost_pct, "slippage_cost_pct")
     other_cost = to_decimal(extra_cost_pct, "extra_cost_pct")
     borrow_hourly = _to_nonnegative_decimal(hourly_borrow_cost_pct, "hourly_borrow_cost_pct")
 
-    total_cost = MATH_CTX.add(
-        MATH_CTX.add(four_leg_fee, entry_cost),
-        MATH_CTX.add(slip_cost, other_cost),
+    total_cost = _exact_add(
+        _exact_add(four_leg_fee, entry_cost),
+        _exact_add(slip_cost, other_cost),
     )
-    net_hourly = MATH_CTX.subtract(carry.hourly_net_rate_pct, borrow_hourly)
-    annualized_net = MATH_CTX.multiply(net_hourly, HOURS_PER_YEAR)
+    net_hourly = _exact_sub(carry.hourly_net_rate_pct, borrow_hourly)
+    annualized_net = _exact_mul(net_hourly, HOURS_PER_YEAR)
 
     if total_cost <= ZERO:
         return FundingPaybackResult(
@@ -605,8 +672,8 @@ def calculate_funding_payback(
             reason="nonpositive_net_hourly_carry",
         )
 
-    payback_hours = MATH_CTX.divide(total_cost, net_hourly)
-    payback_days = MATH_CTX.divide(payback_hours, HOURS_PER_DAY)
+    payback_hours = _div(total_cost, net_hourly)
+    payback_days = _div(payback_hours, HOURS_PER_DAY)
     return FundingPaybackResult(
         status="ok",
         four_leg_fee_pct=four_leg_fee,
@@ -700,20 +767,20 @@ def decompose_stablecoin_spread(
 
     ask_l = _to_positive_decimal(long_ask, "long_ask")
     bid_s = _to_positive_decimal(short_bid, "short_bid")
-    usd_ask_l = MATH_CTX.multiply(ask_l, u_l)
-    usd_bid_s = MATH_CTX.multiply(bid_s, u_s)
+    usd_ask_l = _exact_mul(ask_l, u_l)
+    usd_bid_s = _exact_mul(bid_s, u_s)
     usd_open = signed_midpoint_diff_pct(usd_bid_s, usd_ask_l)
 
     assert nominal_open is not None and quote_fx is not None and usd_open is not None
-    residual = MATH_CTX.subtract(usd_open, MATH_CTX.add(nominal_open, quote_fx))
+    residual = _exact_sub(usd_open, _exact_add(nominal_open, quote_fx))
 
     usd_close: Optional[Decimal] = None
     if long_bid is not None and short_ask is not None:
         bid_l = _to_positive_decimal(long_bid, "long_bid")
         ask_s = _to_positive_decimal(short_ask, "short_ask")
         usd_close = signed_midpoint_diff_pct(
-            MATH_CTX.multiply(ask_s, u_s),
-            MATH_CTX.multiply(bid_l, u_l),
+            _exact_mul(ask_s, u_s),
+            _exact_mul(bid_l, u_l),
         )
 
     return StablecoinSpreadDecomposition(

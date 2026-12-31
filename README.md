@@ -88,7 +88,7 @@ Drop these into any RSS reader, n8n workflow, Discord webhook, or Telegram chann
 | **Extreme Funding Rates** | `https://mcp.51taoli.com/rss/funding.xml` | Native-interval extreme funding rates & cross-venue net funding pairs (`?exchange=` supported) |
 | **Core Risk Summary** | `https://mcp.51taoli.com/rss/risk.xml` | Compact high-priority announcement & transfer-status risk highlights (`?exchange=` supported) |
 
-Append `?lang=en` to any feed for English. [n8n template](examples/n8n.json): configure Telegram or Discord before activation. Every five minutes it marks only the first five unique items emitted; items six and seven remain eligible if the feed still contains them. This is not a durable queue or delivery receipt. Check publication time and `get_data_status`: delayed, stale or degraded feeds are not live quotes.
+Append `?lang=en` to any feed for English. All three n8n templates ([3-feed broadcast](examples/n8n.json), [47-venue risk radar](examples/n8n-risk-radar.json), [daily funding digest](examples/n8n-daily-digest.json)) use post-delivery confirmation: configure Telegram, Discord, or Lark/Feishu before activation; items are only marked confirmed after an explicit positive delivery receipt. Check publication time and `get_data_status`: delayed, stale or degraded feeds are not live quotes.
 
 ---
 

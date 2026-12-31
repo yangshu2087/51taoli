@@ -1,7 +1,7 @@
 """Unit tests for tools/arbitrage_math.py (stdlib unittest, zero dependencies)."""
 from __future__ import annotations
 
-from decimal import Decimal
+from decimal import Decimal, localcontext
 import unittest
 
 from tools.arbitrage_math import (
@@ -93,6 +93,25 @@ class OrderbookSlippageTests(unittest.TestCase):
         self.assertEqual(single.vwap, Decimal("7"))
         self.assertEqual(single.slippage_pct, Decimal("0"))
 
+        # Exact-depth boundary: 1.000000000000001 * 0.999999999999999 = 1 - 1e-30 < 1
+        # Must NOT round up to 1 and falsely report fully_filled=True (parity with TS).
+        boundary = simulate_orderbook_slippage(
+            [("1.000000000000001", "0.999999999999999")],
+            side="buy",
+            target_quote_notional="1",
+        )
+        self.assertFalse(boundary.fully_filled)
+        self.assertIsNone(boundary.vwap)
+        self.assertIsNone(boundary.slippage_pct)
+        self.assertEqual(boundary.reason, "insufficient_depth")
+        self.assertEqual(boundary.shortfall_quote_notional, Decimal("1E-30"))
+
+        # Must remain immune to caller mutating global Decimal context precision.
+        with localcontext() as ctx:
+            ctx.prec = 4
+            iso = calculate_spreads(long_ask="100", short_bid="101")
+            self.assertEqual(quantize_decimal(iso.open_spread_pct, 4), Decimal("0.9950"))
+
     def test_two_leg_open_execution(self) -> None:
         long_asks = [("100", "1"), ("101", "2")]
         short_bids = [("103", "1"), ("102", "2")]
@@ -176,6 +195,30 @@ class FundingCarryAndPaybackTests(unittest.TestCase):
         )
         self.assertFalse(missing_funding.available)
         self.assertIsNone(missing_funding.hourly_net_rate_pct)
+
+        # Explicit None optional cost (e.g. slippage_pct=None from insufficient depth)
+        # MUST return unavailable, NEVER coerced to 0 (parity with TS).
+        thin_book = simulate_orderbook_slippage([("100", "1")], side="buy", target_base_qty="2")
+        self.assertIsNone(thin_book.slippage_pct)
+        for field in (
+            "slippage_cost_pct",
+            "entry_spread_cost_pct",
+            "extra_cost_pct",
+            "hourly_borrow_cost_pct",
+        ):
+            kwargs = {
+                "long_leg": FundingLeg("perp", "0.01", "1"),
+                "short_leg": FundingLeg("perp", "0.12", "8"),
+                "long_open_fee_pct": "0.05",
+                "short_open_fee_pct": "0.05",
+                "long_close_fee_pct": "0.05",
+                "short_close_fee_pct": "0.05",
+                field: None,
+            }
+            missing_cost = calculate_funding_payback(**kwargs)
+            self.assertEqual(missing_cost.status, "unavailable")
+            self.assertIsNone(missing_cost.payback_hours)
+            self.assertIn(f"missing_cost:{field}", missing_cost.reason or "")
 
         # Nonpositive total cost (e.g. favorable entry spread exceeds fees) -> 0 hours
         free_entry = calculate_funding_payback(

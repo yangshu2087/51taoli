@@ -88,7 +88,7 @@ curl -sS "https://api.51taoli.com/developer/v2/routes?asset=BTC&limit=5" \
 | **极值资金费** | `https://mcp.51taoli.com/rss/funding.xml` | 按原始周期计算的极值资金费与跨所资金费套利组合（支持 `?exchange=` 过滤） |
 | **核心风控摘要** | `https://mcp.51taoli.com/rss/risk.xml` | 取自公开 `signals` 快照的公告与充提状态核心风控摘要（支持 `?exchange=` 过滤） |
 
-3 路均可追加 `?lang=en` 获取英文版。导入 [n8n 模板](examples/n8n.json) 后先配置 Telegram 或 Discord 再启用。每 5 分钟轮询一次，每轮仅标记实际输出的至多 5 条；若源仍保留第 6、7 条，下轮可继续播报。模板不是持久队列，输出也不等于送达。请核对发布时间与 `get_data_status`；延迟、过期或降级的内容不能当作实时行情。
+3 路均可追加 `?lang=en` 获取英文版。3 套 n8n 模板（[三路 RSS 播报](examples/n8n.json)、[47 所风险雷达](examples/n8n-risk-radar.json)、[每日资金费摘要](examples/n8n-daily-digest.json)）均采用**投递后确认**闭环：导入后请先配置 Telegram / Discord / 飞书通道再启用，仅在收到明确送达回执后才写入已确认去重列表，避免投递失败导致漏播。请核对发布时间与 `get_data_status`；延迟、过期或降级的内容不能当作实时行情。
 
 ---
 

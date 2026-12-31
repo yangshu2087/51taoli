@@ -646,10 +646,10 @@ export interface FundingPaybackInput {
   shortOpenFeePct: DecimalLike | null | undefined;
   longCloseFeePct: DecimalLike | null | undefined;
   shortCloseFeePct: DecimalLike | null | undefined;
-  entrySpreadCostPct?: DecimalLike;
-  slippageCostPct?: DecimalLike;
-  extraCostPct?: DecimalLike;
-  hourlyBorrowCostPct?: DecimalLike;
+  entrySpreadCostPct?: DecimalLike | null;
+  slippageCostPct?: DecimalLike | null;
+  extraCostPct?: DecimalLike | null;
+  hourlyBorrowCostPct?: DecimalLike | null;
 }
 
 export interface FundingPaybackResult {
@@ -665,7 +665,8 @@ export interface FundingPaybackResult {
 
 /**
  * Estimate hours to recover four-leg fees + spread/slippage costs from net funding carry.
- * Missing fee or missing perpetual funding returns status="unavailable" (never zero).
+ * Missing fee, missing perpetual funding, or explicitly passed null cost input
+ * (e.g. slippageCostPct: null from insufficient depth) returns status="unavailable" (never zero).
  */
 export function calculateFundingPayback(input: FundingPaybackInput): FundingPaybackResult {
   const carry = calculateFundingCarry(input.longLeg, input.shortLeg);
@@ -675,12 +676,21 @@ export function calculateFundingPayback(input: FundingPaybackInput): FundingPayb
     ["longCloseFeePct", input.longCloseFeePct],
     ["shortCloseFeePct", input.shortCloseFeePct],
   ];
+  const optionalCostPairs: Array<[string, DecimalLike | null | undefined]> = [
+    ["entrySpreadCostPct", input.entrySpreadCostPct],
+    ["slippageCostPct", input.slippageCostPct],
+    ["extraCostPct", input.extraCostPct],
+    ["hourlyBorrowCostPct", input.hourlyBorrowCostPct],
+  ];
   const missingFees = feePairs.filter(([, v]) => v == null).map(([k]) => k);
+  // Distinguish omitted (undefined -> 0) from explicitly missing (null -> unavailable).
+  const missingCosts = optionalCostPairs.filter(([, v]) => v === null).map(([k]) => k);
 
-  if (!carry.available || missingFees.length > 0) {
+  if (!carry.available || missingFees.length > 0 || missingCosts.length > 0) {
     const reasons: string[] = [];
     if (carry.reason) reasons.push(carry.reason);
     if (missingFees.length > 0) reasons.push(`missing_fee:${missingFees.join(",")}`);
+    if (missingCosts.length > 0) reasons.push(`missing_cost:${missingCosts.join(",")}`);
     return {
       status: "unavailable",
       fourLegFeePct: null,
@@ -697,10 +707,22 @@ export function calculateFundingPayback(input: FundingPaybackInput): FundingPayb
   for (const [name, val] of feePairs) {
     fourLegFeePct = fourLegFeePct.add(ExactDecimal.from(val!, name));
   }
-  const entryCost = ExactDecimal.from(input.entrySpreadCostPct ?? 0, "entrySpreadCostPct");
-  const slipCost = toNonNegativeDecimal(input.slippageCostPct ?? 0, "slippageCostPct");
-  const extraCost = ExactDecimal.from(input.extraCostPct ?? 0, "extraCostPct");
-  const borrowHourly = toNonNegativeDecimal(input.hourlyBorrowCostPct ?? 0, "hourlyBorrowCostPct");
+  const entryCost = ExactDecimal.from(
+    input.entrySpreadCostPct === undefined ? 0 : input.entrySpreadCostPct!,
+    "entrySpreadCostPct",
+  );
+  const slipCost = toNonNegativeDecimal(
+    input.slippageCostPct === undefined ? 0 : input.slippageCostPct!,
+    "slippageCostPct",
+  );
+  const extraCost = ExactDecimal.from(
+    input.extraCostPct === undefined ? 0 : input.extraCostPct!,
+    "extraCostPct",
+  );
+  const borrowHourly = toNonNegativeDecimal(
+    input.hourlyBorrowCostPct === undefined ? 0 : input.hourlyBorrowCostPct!,
+    "hourlyBorrowCostPct",
+  );
 
   const totalCostPct = fourLegFeePct.add(entryCost).add(slipCost).add(extraCost);
   const netHourlyCarryPct = carry.hourlyNetRatePct!.sub(borrowHourly);

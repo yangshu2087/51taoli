@@ -91,6 +91,17 @@ test("simulateOrderbookSlippage matches FORMULAS.md and enforces 20-level cap", 
   assert.equal(single.vwap?.toString(), "7");
   assert.equal(single.slippagePct?.toString(), "0");
 
+  // Exact-depth boundary: 1.000000000000001 * 0.999999999999999 = 1 - 1e-30 < 1 (parity with Python)
+  const boundary = simulateOrderbookSlippage(
+    [["1.000000000000001", "0.999999999999999"]],
+    { side: "buy", targetQuoteNotional: "1" },
+  );
+  assert.equal(boundary.fullyFilled, false);
+  assert.equal(boundary.vwap, null);
+  assert.equal(boundary.slippagePct, null);
+  assert.equal(boundary.reason, "insufficient_depth");
+  assert.equal(boundary.shortfallQuoteNotional?.equals("1e-30"), true);
+
   // Two-leg simulation
   const twoLeg = simulateTwoLegOpen(
     [
@@ -164,6 +175,29 @@ test("calculateFundingCarry & calculateFundingPayback handle 1h/4h/8h and missin
   });
   assert.equal(missingFee.status, "unavailable");
   assert.equal(missingFee.paybackHours, null);
+
+  // Explicitly passed null optional costs (e.g. slippagePct=null from thin depth) MUST return unavailable, never 0
+  const thin = simulateOrderbookSlippage([["100", "1"]], { side: "buy", targetBaseQty: "2" });
+  assert.equal(thin.slippagePct, null);
+  for (const field of [
+    "slippageCostPct",
+    "entrySpreadCostPct",
+    "extraCostPct",
+    "hourlyBorrowCostPct",
+  ] as const) {
+    const res = calculateFundingPayback({
+      longLeg: { legType: "perp", ratePct: "0.01", intervalHours: "1" },
+      shortLeg: { legType: "perp", ratePct: "0.12", intervalHours: "8" },
+      longOpenFeePct: "0.05",
+      shortOpenFeePct: "0.05",
+      longCloseFeePct: "0.05",
+      shortCloseFeePct: "0.05",
+      [field]: null,
+    });
+    assert.equal(res.status, "unavailable");
+    assert.equal(res.paybackHours, null);
+    assert.equal(res.reason?.includes(`missing_cost:${field}`), true);
+  }
 });
 
 test("decomposeStablecoinSpread matches FORMULAS.md and never assumes USD parity", () => {
