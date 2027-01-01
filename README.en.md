@@ -1,6 +1,6 @@
 # 51taoli — English quickstart
 
-51taoli / 51套利研究组 · [X](https://x.com/51taoli) · [YouTube](https://www.youtube.com/@51taoli)
+51taoli / 51套利研究组 · [X](https://x.com/51taoli) · [YouTube](https://www.youtube.com/@51taoli) · [Telegram Community](https://t.me/taoli51) · [Telegram Announcements](https://t.me/news_51taoli)
 
 [Full guide](README.md) · [中文](README.zh-CN.md) · [MCP hub](https://51taoli.com/en/mcp-api/) · [9 Free Calculators](https://51taoli.com/en/tools/) · [Tool Comparisons](https://51taoli.com/en/compare/tools/) · [Coins](https://51taoli.com/en/coins/) · [Exchange Comparisons](https://51taoli.com/en/compare/) · [Guides](https://51taoli.com/guides/) · [Funding](https://51taoli.com/funding/)
 

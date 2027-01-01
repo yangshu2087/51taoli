@@ -8,6 +8,8 @@
 - Paid Professional MCP (Starter 7 tools / Pro 8 tools, `Authorization: Bearer <YOUR_KEY>`): `https://api.51taoli.com/developer/mcp`
 - Official X: https://x.com/51taoli
 - Official YouTube: https://www.youtube.com/@51taoli
+- Official Telegram Community (@taoli51): https://t.me/taoli51
+- Official Telegram Announcements (@news_51taoli): https://t.me/news_51taoli
 - English API hub: https://51taoli.com/en/mcp-api/
 - Guides: https://51taoli.com/guides/
 - Funding: https://51taoli.com/funding/

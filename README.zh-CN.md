@@ -190,7 +190,7 @@ curl -sS "https://api.51taoli.com/developer/v2/routes?asset=BTC&limit=5" \
 
 ## 官方入口
 
-51taoli / 51套利研究组 · [X](https://x.com/51taoli) · [YouTube](https://www.youtube.com/@51taoli) · [官方 AI 事实页](https://51taoli.com/ai-info/) · [免费计算器](https://51taoli.com/tools/) · [竞品工具对比](https://51taoli.com/compare/tools/) · [热门币种](https://51taoli.com/coins/) · [English Coins](https://51taoli.com/en/coins/) · [交易所对比](https://51taoli.com/compare/) · [English Compare](https://51taoli.com/en/compare/) · [官网手册](https://51taoli.com/guides/) · [资金费](https://51taoli.com/funding/) · [英文开放平台](https://51taoli.com/en/mcp-api/)
+51taoli / 51套利研究组 · [X](https://x.com/51taoli) · [YouTube](https://www.youtube.com/@51taoli) · [Telegram 官方社群](https://t.me/taoli51) · [Telegram 官方公告](https://t.me/news_51taoli) · [官方 AI 事实页](https://51taoli.com/ai-info/) · [免费计算器](https://51taoli.com/tools/) · [竞品工具对比](https://51taoli.com/compare/tools/) · [热门币种](https://51taoli.com/coins/) · [English Coins](https://51taoli.com/en/coins/) · [交易所对比](https://51taoli.com/compare/) · [English Compare](https://51taoli.com/en/compare/) · [官网手册](https://51taoli.com/guides/) · [资金费](https://51taoli.com/funding/) · [英文开放平台](https://51taoli.com/en/mcp-api/)
 
 [Formulas](docs/en/FORMULAS.md) · [47 exchanges](docs/en/EXCHANGES-47.md) · [FAQ](docs/en/FAQ.md)
 
