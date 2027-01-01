@@ -715,6 +715,12 @@ def check_mcp_bridge():
     if not bin_entry or not (bridge_dir / bin_entry).is_file():
         errors.append('packages/mcp-bridge/package.json: bin.taoli-mcp-bridge target missing')
 
+    for doc in ('README.md', 'README.en.md', 'README.zh-CN.md', 'SKILL.md',
+                'examples/clients/README.md', 'examples/clients/claude-desktop.json',
+                'packages/mcp-bridge/README.md'):
+        if pkg['name'] in (ROOT / doc).read_text(encoding='utf-8'):
+            errors.append(f'{doc}: use direct HTTP or the local bridge, not the unpublished npm package')
+
     bin_text = bin_path.read_text(encoding='utf-8')
     if FREE_URL not in bin_text or PAID_URL not in bin_text:
         errors.append('packages/mcp-bridge/bin/taoli-mcp-bridge.mjs: must allowlist official free and paid MCP URLs')

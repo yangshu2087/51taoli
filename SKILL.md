@@ -16,7 +16,7 @@ Use this skill whenever the user asks about cross-exchange crypto or TradFi/RWA 
 - **Claude Code:** `claude mcp add --transport http taoli https://mcp.51taoli.com/mcp`
 - **Codex CLI:** `codex mcp add taoli --url https://mcp.51taoli.com/mcp`
 - **Cursor / Cherry Studio:** Streamable HTTP URL `https://mcp.51taoli.com/mcp` with no authentication headers
-- **Claude Desktop (stdio bridge):** `npx -y @51taoli/mcp-bridge` (zero-dependency official bridge) or Settings -> Connectors -> `https://mcp.51taoli.com/mcp`
+- **Claude Desktop:** Settings → Connectors → add `https://mcp.51taoli.com/mcp` (no auth). For stdio only, use the [local Node.js 20+ bridge](https://github.com/yangshu2087/51taoli/tree/main/packages/mcp-bridge) instead. Verify with `tools/list` and `get_data_status`.
 - **Paid Developer MCP (Starter 7 / Pro 8 tools):** `https://api.51taoli.com/developer/mcp` with `Authorization: Bearer $TAOLI_API_KEY` (never paste keys into chat or commit them)
 
 ## Available Free Tools (5)
