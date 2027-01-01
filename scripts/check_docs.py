@@ -49,6 +49,29 @@ PROMO_URL_PATH = re.compile(
     r'/(?:inv[i]te|j[o]in|r[e]f|reg[i]ster|sh[a]re|r/af|partn[e]r|g[o])(?:/|$)',
     re.I,
 )
+PROMO_URL_QUERY = re.compile(
+    r'https?://[^\s)\'"<>]*[?&](?:r[e]f|referr[a]l|inv[i]te|inv[i]te_code|aff|affil[i]ate|vipC[o]de|channelC[o]de)=',
+    re.I,
+)
+FREE_TOOL_NAMES = (
+    'get_data_status',
+    'scan_top_opportunities',
+    'scan_funding_arbitrage',
+    'calculate_funding_payback',
+    'list_exchanges',
+)
+SSOT_NUMBER_DRIFT = re.compile(
+    r'(?<!\d)(?:4[689]|5[0-8])\s*(?:家|所|exchanges?\b|venues?\b)'
+    r'|(?<!\d)(?:[6789])\s*(?:free\s+tools?\b|个?免费工具)'
+    r'|免费\s*[6789]\s*工具'
+    r'|no\s+API\s+key,\s*(?:[0-46-9]|\d{2,})\s*tools?\b'
+    r'|Free\s+MCP\s+Tools\s*\(\s*(?:[0-46-9]|\d{2,})\s*Tools?'
+    r'|Available\s+Free\s+Tools\s*\(\s*(?:[0-46-9]|\d{2,})\s*\)'
+    r'|Starter[:：\s]+(?:[0-689]|\d{2,})\s*(?:tools?|工具)'
+    r'|Pro[:：\s]+(?:[0-79]|\d{2,})\s*(?:tools?|工具)'
+    r'|(?<!\d)[1-9]\s*(?:origin\s+fetch|次回源)',
+    re.I,
+)
 FREE_URL = 'https://mcp.51taoli.com/mcp'
 PAID_URL = 'https://api.51taoli.com/developer/mcp'
 OBSERVATION_VENUES = {'bydfi', 'gmtrade', 'bybitfi', 'gatefi', 'binance_alpha'}
@@ -615,15 +638,43 @@ def check_client_configs():
 def check_agent_manifests():
     llms_api = ROOT / 'llms-api.txt'
     skill_md = ROOT / 'SKILL.md'
-    for path in (llms_api, skill_md):
+    readme_en = ROOT / 'README.md'
+    readme_zh = ROOT / 'README.zh-CN.md'
+
+    for path in (llms_api, skill_md, readme_en, readme_zh):
         if not path.is_file():
-            errors.append(f'missing required agent manifest: {path.name}')
+            errors.append(f'missing required manifest/doc: {path.name}')
             continue
         text = path.read_text(encoding='utf-8')
         if FREE_URL not in text or PAID_URL not in text or '/v1/live.md' not in text:
             errors.append(f'{path.name}: must reference free/paid MCP URLs and /v1/live.md')
-    if skill_md.is_file() and not skill_md.read_text(encoding='utf-8').startswith('---\nname: 51taoli-arbitrage-mcp'):
-        errors.append('SKILL.md: missing expected YAML frontmatter header')
+        for tool_name in FREE_TOOL_NAMES:
+            if tool_name not in text:
+                errors.append(f'{path.name}: missing canonical free MCP tool {tool_name!r}')
+        for required_token in ('47', '45', '31', '42'):
+            if not re.search(rf'(?<!\d){required_token}(?!\d)', text):
+                errors.append(f'{path.name}: missing canonical SSOT count {required_token}')
+        if not re.search(r'(?:Starter[:：\s]*7|付费\s*7\s*工具)', text, re.I) or not re.search(
+            r'(?:Pro[:：\s]*8|付费\s*8\s*工具)', text, re.I
+        ):
+            errors.append(f'{path.name}: must accurately state Starter 7 / Pro 8 paid MCP tool counts')
+        if not re.search(r'(?:0\s+origin\s+fetch|0\s*回源)', text, re.I):
+            errors.append(f'{path.name}: must declare zero-origin-fetch guarantee for /v1/live.md')
+        if SSOT_NUMBER_DRIFT.search(text):
+            errors.append(f'{path.name}: detected drifted exchange/tool/origin-fetch count')
+
+    if llms_api.is_file():
+        t = llms_api.read_text(encoding='utf-8')
+        for phrase in ('47 exchanges (45 perpetual, 31 spot)', '42 eligible, 5 observation-only', 'no API key, 5 tools', 'Starter 7 tools / Pro 8 tools', 'strictly 0 origin fetches'):
+            if phrase not in t:
+                errors.append(f'llms-api.txt: missing canonical SSOT phrase {phrase!r}')
+    if skill_md.is_file():
+        t = skill_md.read_text(encoding='utf-8')
+        if not t.startswith('---\nname: 51taoli-arbitrage-mcp'):
+            errors.append('SKILL.md: missing expected YAML frontmatter header')
+        for phrase in ('47 exchanges (45 perpetual / 31 spot; 42 self-hosted Trader import eligible, 5 observation-only)', 'Free, 5 tools', 'Available Free Tools (5)', 'Starter 7 / Pro 8 tools', '0 origin fetches'):
+            if phrase not in t:
+                errors.append(f'SKILL.md: missing canonical SSOT phrase {phrase!r}')
 
 
 def check_mcp_bridge():
@@ -668,6 +719,8 @@ for page in ROOT.rglob('*'):
     for number, line in enumerate(page.read_text(encoding='utf-8').splitlines(), 1):
         if DRIFT.search(line):
             errors.append(f'{relative}:{number}: outdated coverage or prohibited branding')
+        if PROMO_URL_QUERY.search(line):
+            errors.append(f'{relative}:{number}: prohibited commercial query parameter in URL')
         for path in re.findall(r'https://51taoli\.com(/[\w/-]+)', line):
             if not path.endswith('/'):
                 errors.append(f'{relative}:{number}: missing trailing slash: {path}')

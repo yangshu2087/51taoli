@@ -4,10 +4,13 @@
 License: MIT (code only; see LICENSE and DATA-NOTICE.md).
 Brand: 51taoli / 51套利研究组 (strictly read-only, zero commercial links).
 
-Validates an authorized monthly funding summary JSON against datasets/research_03_schema.json:
-- Explicit UTC full_month window accounting (sparse months must disclose true missing_rate_pct, never 0%).
-- Strict separation between fixed_interval and interval_changed (e.g. 8h -> 4h -> 8h) cohorts.
-- Missing-is-not-zero discipline and zero prohibited commercial/branding strings.
+Strictly enforces datasets/research_03_schema.json:
+- Required keys & additionalProperties: false at top level, cohorts, single-leg, and pair-carry levels.
+- Explicit UTC calendar-month boundaries (window_start_utc / window_end_utc matching month_utc).
+- Full-month missing-rate arithmetic & passes_min_coverage consistency across both cohorts.
+- Cohort summary reconciliation against single_leg_summaries.
+- Missing-is-not-zero discipline (0 observations must have null metrics and passes_min_coverage=false).
+- Zero prohibited commercial/branding tokens.
 
 Usage:
   python3 datasets/validate_research_03.py --self-test
@@ -19,8 +22,10 @@ import argparse
 from calendar import monthrange
 from decimal import Decimal, ROUND_HALF_EVEN
 import json
+import math
 from pathlib import Path
 import re
+from statistics import median
 import sys
 from typing import Any
 
@@ -30,8 +35,93 @@ FORBIDDEN_TEXT = re.compile(
     re.I,
 )
 MONTH_RE = re.compile(r'^([0-9]{4})-(0[1-9]|1[0-2])$')
+METHODOLOGY_RE = re.compile(r'^v[0-9]+\.[0-9]+$')
 VENUE_RE = re.compile(r'^[a-z0-9_-]{1,32}$')
 VALID_ROUTE_TYPES = {'FF', 'SF', 'FS', 'TF', 'FT'}
+VALID_PUBLICATION_STATUSES = {
+    'schema_ready_awaiting_authorized_export',
+    'authorized_published',
+}
+VALID_COHORTS = {'fixed_interval', 'interval_changed'}
+
+TOP_LEVEL_KEYS = {
+    'schema_version',
+    'dataset_name',
+    'publisher',
+    'publication_status',
+    'commercial_links_included',
+    'window_mode',
+    'month_utc',
+    'window_start_utc',
+    'window_end_utc',
+    'min_coverage_pct',
+    'methodology_version',
+    'missing_value_policy',
+    'cohorts',
+    'single_leg_summaries',
+    'pair_carry_summaries',
+}
+COHORT_KEYS = {
+    'series_total',
+    'series_passing_min_coverage',
+    'series_below_min_coverage',
+    'median_missing_rate_pct',
+}
+SINGLE_LEG_KEYS = {
+    'exchange_id',
+    'symbol',
+    'cohort',
+    'intervals_observed_hours',
+    'expected_settlements',
+    'observed_settlements',
+    'missing_rate_pct',
+    'passes_min_coverage',
+    'positive_rate_share_pct',
+    'direction_flips',
+    'cumulative_rate_pct',
+}
+PAIR_CARRY_KEYS = {
+    'symbol',
+    'route_type',
+    'long_exchange',
+    'short_exchange',
+    'cohort',
+    'aligned_windows_observed',
+    'missing_rate_pct',
+    'passes_min_coverage',
+    'positive_carry_share_pct',
+    'direction_flips',
+    'gross_cumulative_net_pct',
+}
+
+
+def _is_finite_number(val: Any) -> bool:
+    return isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(val)
+
+
+def _is_nonneg_int(val: Any) -> bool:
+    return isinstance(val, int) and not isinstance(val, bool) and val >= 0
+
+
+def _check_exact_keys(obj: dict[str, Any], required: set[str], label: str, errors: list[str]) -> bool:
+    keys = set(obj.keys())
+    missing = sorted(required - keys)
+    extra = sorted(keys - required)
+    if missing:
+        errors.append(f'{label}: missing required field(s): {", ".join(missing)}')
+    if extra:
+        errors.append(f'{label}: unexpected additional field(s): {", ".join(extra)}')
+    return not missing and not extra
+
+
+def expected_utc_month_bounds(month_utc: str) -> tuple[str, str]:
+    """Return exact [start, end) ISO-8601 UTC calendar month boundaries."""
+    match = MONTH_RE.match(month_utc)
+    if not match:
+        raise ValueError(f'Invalid month_utc: {month_utc!r}')
+    year, month = int(match.group(1)), int(match.group(2))
+    next_year, next_month = (year + 1, 1) if month == 12 else (year, month + 1)
+    return f'{year:04d}-{month:02d}-01T00:00:00Z', f'{next_year:04d}-{next_month:02d}-01T00:00:00Z'
 
 
 def expected_settlements_for_month(month_utc: str, interval_hours: Decimal) -> int:
@@ -69,119 +159,256 @@ def validate_summary(payload: Any) -> list[str]:
     if FORBIDDEN_TEXT.search(raw_dump):
         errors.append('Prohibited commercial or branding token detected in payload')
 
+    _check_exact_keys(payload, TOP_LEVEL_KEYS, 'root', errors)
+
     if payload.get('schema_version') != '1.0.0':
         errors.append('schema_version must equal "1.0.0"')
     if payload.get('dataset_name') != '51taoli-research-03-monthly-funding-summary':
         errors.append('dataset_name mismatch')
     if payload.get('publisher') != '51taoli / 51套利研究组':
         errors.append('publisher must be "51taoli / 51套利研究组"')
+    if payload.get('publication_status') not in VALID_PUBLICATION_STATUSES:
+        errors.append(f'publication_status must be one of {sorted(VALID_PUBLICATION_STATUSES)}')
     if payload.get('commercial_links_included') is not False:
         errors.append('commercial_links_included must be false')
     if payload.get('window_mode') != 'full_month':
         errors.append('window_mode must be "full_month"')
     if payload.get('missing_value_policy') != 'null_is_never_zero; sparse_months_disclose_full_month_missing_rate':
         errors.append('missing_value_policy mismatch')
+    meth = payload.get('methodology_version')
+    if not isinstance(meth, str) or not METHODOLOGY_RE.match(meth):
+        errors.append('methodology_version must match ^v[0-9]+\\.[0-9]+$')
 
     month_utc = payload.get('month_utc')
     if not isinstance(month_utc, str) or not MONTH_RE.match(month_utc):
         errors.append('month_utc must match YYYY-MM')
         return errors
 
+    exp_start, exp_end = expected_utc_month_bounds(month_utc)
+    if payload.get('window_start_utc') != exp_start:
+        errors.append(f'window_start_utc must equal {exp_start} for month_utc={month_utc}')
+    if payload.get('window_end_utc') != exp_end:
+        errors.append(f'window_end_utc must equal {exp_end} for month_utc={month_utc}')
+
     min_cov = payload.get('min_coverage_pct')
-    if not isinstance(min_cov, (int, float)) or isinstance(min_cov, bool) or not (0 <= min_cov <= 100):
+    if not _is_finite_number(min_cov) or not (0 <= min_cov <= 100):
         errors.append('min_coverage_pct must be a number in [0, 100]')
         return errors
+    min_cov_dec = Decimal(str(min_cov))
 
     cohorts = payload.get('cohorts')
-    if not isinstance(cohorts, dict) or set(cohorts.keys()) != {'fixed_interval', 'interval_changed'}:
+    if not isinstance(cohorts, dict) or set(cohorts.keys()) != VALID_COHORTS:
         errors.append('cohorts must contain exactly fixed_interval and interval_changed')
+    else:
+        for cname in sorted(VALID_COHORTS):
+            cobj = cohorts[cname]
+            if not isinstance(cobj, dict):
+                errors.append(f'cohorts.{cname} must be an object')
+                continue
+            _check_exact_keys(cobj, COHORT_KEYS, f'cohorts.{cname}', errors)
+            for k in ('series_total', 'series_passing_min_coverage', 'series_below_min_coverage'):
+                if not _is_nonneg_int(cobj.get(k)):
+                    errors.append(f'cohorts.{cname}.{k} must be an integer >= 0')
+            med = cobj.get('median_missing_rate_pct')
+            if med is not None and (not _is_finite_number(med) or not (0 <= med <= 100)):
+                errors.append(f'cohorts.{cname}.median_missing_rate_pct must be null or in [0, 100]')
 
     single_rows = payload.get('single_leg_summaries')
     if not isinstance(single_rows, list):
         errors.append('single_leg_summaries must be an array')
         return errors
 
+    cohort_buckets: dict[str, list[dict[str, Any]]] = {'fixed_interval': [], 'interval_changed': []}
+
     for idx, row in enumerate(single_rows):
+        label = f'single_leg_summaries[{idx}]'
         if not isinstance(row, dict):
-            errors.append(f'single_leg_summaries[{idx}] must be an object')
+            errors.append(f'{label} must be an object')
             continue
-        vid = row.get('exchange_id', '')
+        _check_exact_keys(row, SINGLE_LEG_KEYS, label, errors)
+
+        vid = row.get('exchange_id')
         if not isinstance(vid, str) or not VENUE_RE.match(vid):
-            errors.append(f'single_leg_summaries[{idx}]: invalid exchange_id {vid!r}')
+            errors.append(f'{label}: invalid exchange_id {vid!r}')
+        sym = row.get('symbol')
+        if not isinstance(sym, str) or not (1 <= len(sym) <= 64):
+            errors.append(f'{label}: invalid symbol {sym!r}')
+
         cohort = row.get('cohort')
+        if cohort not in VALID_COHORTS:
+            errors.append(f'{label}: invalid cohort {cohort!r}')
+            continue
+        cohort_buckets[cohort].append(row)
+
         intervals = row.get('intervals_observed_hours')
         if not isinstance(intervals, list) or not intervals or any(
-            not isinstance(h, (int, float)) or isinstance(h, bool) or h <= 0 for h in intervals
+            not _is_finite_number(h) or h <= 0 for h in intervals
         ):
-            errors.append(f'single_leg_summaries[{idx}]: intervals_observed_hours must be non-empty positive numbers')
+            errors.append(f'{label}: intervals_observed_hours must be non-empty positive numbers')
             continue
 
         unique_intervals = sorted({Decimal(str(h)) for h in intervals})
         if cohort == 'fixed_interval' and len(unique_intervals) != 1:
-            errors.append(
-                f'single_leg_summaries[{idx}]: cohort fixed_interval cannot mix intervals {intervals}'
-            )
+            errors.append(f'{label}: cohort fixed_interval cannot mix intervals {intervals}')
         elif cohort == 'interval_changed' and len(unique_intervals) < 2:
-            errors.append(
-                f'single_leg_summaries[{idx}]: cohort interval_changed requires >= 2 distinct intervals'
-            )
-        elif cohort not in {'fixed_interval', 'interval_changed'}:
-            errors.append(f'single_leg_summaries[{idx}]: invalid cohort {cohort!r}')
+            errors.append(f'{label}: cohort interval_changed requires >= 2 distinct intervals')
 
         observed = row.get('observed_settlements')
         expected = row.get('expected_settlements')
         missing = row.get('missing_rate_pct')
         passes = row.get('passes_min_coverage')
 
-        if not isinstance(observed, int) or isinstance(observed, bool) or observed < 0:
-            errors.append(f'single_leg_summaries[{idx}]: observed_settlements must be integer >= 0')
+        if not _is_nonneg_int(observed):
+            errors.append(f'{label}: observed_settlements must be integer >= 0')
+            continue
+        if not isinstance(passes, bool):
+            errors.append(f'{label}: passes_min_coverage must be boolean')
             continue
 
-        if cohort == 'fixed_interval' and len(unique_intervals) == 1:
-            true_expected = expected_settlements_for_month(month_utc, unique_intervals[0])
-            if expected != true_expected:
-                errors.append(
-                    f'single_leg_summaries[{idx}]: expected_settlements={expected} != full_month {true_expected}'
-                )
-            elif observed > true_expected:
-                errors.append(f'single_leg_summaries[{idx}]: observed_settlements exceeds full_month expected')
-            else:
-                true_missing = compute_missing_rate_pct(true_expected, observed)
-                if missing is None or abs(Decimal(str(missing)) - true_missing) > Decimal('0.001'):
-                    errors.append(
-                        f'single_leg_summaries[{idx}]: missing_rate_pct={missing} != exact full_month {true_missing}'
-                    )
-                coverage = Decimal('100') - true_missing
-                expected_pass = coverage >= Decimal(str(min_cov))
-                if passes is not expected_pass:
-                    errors.append(
-                        f'single_leg_summaries[{idx}]: passes_min_coverage={passes} contradicts coverage {coverage}%'
-                    )
+        if cohort == 'fixed_interval':
+            if not (_is_nonneg_int(expected) and expected >= 1):
+                errors.append(f'{label}: fixed_interval requires integer expected_settlements >= 1')
+            elif len(unique_intervals) == 1:
+                try:
+                    true_expected = expected_settlements_for_month(month_utc, unique_intervals[0])
+                except ValueError as exc:
+                    errors.append(f'{label}: {exc}')
+                    true_expected = None
+                if true_expected is not None and expected != true_expected:
+                    errors.append(f'{label}: expected_settlements={expected} != full_month {true_expected}')
 
-        # Missing-is-not-zero check: 0 observations must yield null rate metrics, never 0.
+        if expected is not None:
+            if not (_is_nonneg_int(expected) and expected >= 1):
+                errors.append(f'{label}: expected_settlements must be integer >= 1 or null')
+            elif observed > expected:
+                errors.append(f'{label}: observed_settlements ({observed}) exceeds expected_settlements ({expected})')
+            else:
+                true_missing = compute_missing_rate_pct(expected, observed)
+                if not _is_finite_number(missing) or abs(Decimal(str(missing)) - true_missing) > Decimal('0.001'):
+                    errors.append(f'{label}: missing_rate_pct={missing} != exact {true_missing}')
+                coverage = Decimal('100') - true_missing
+                expected_pass = coverage >= min_cov_dec
+                if passes is not expected_pass:
+                    errors.append(f'{label}: passes_min_coverage={passes} contradicts coverage {coverage}%')
+        else:
+            # Without a denominator (interval_changed with expected_settlements=null), coverage is unknown.
+            if missing is not None:
+                errors.append(f'{label}: missing_rate_pct must be null when expected_settlements is null')
+            if passes is not False:
+                errors.append(f'{label}: passes_min_coverage must be false when expected_settlements is null')
+
+        pos_share = row.get('positive_rate_share_pct')
+        flips = row.get('direction_flips')
+        cum = row.get('cumulative_rate_pct')
+        if pos_share is not None and (not _is_finite_number(pos_share) or not (0 <= pos_share <= 100)):
+            errors.append(f'{label}: positive_rate_share_pct must be null or in [0, 100]')
+        if flips is not None and not _is_nonneg_int(flips):
+            errors.append(f'{label}: direction_flips must be null or integer >= 0')
+        if cum is not None and not _is_finite_number(cum):
+            errors.append(f'{label}: cumulative_rate_pct must be null or finite number')
+
         if observed == 0:
             for metric in ('positive_rate_share_pct', 'direction_flips', 'cumulative_rate_pct'):
                 if row.get(metric) is not None:
-                    errors.append(f'single_leg_summaries[{idx}]: {metric} must be null when observed_settlements == 0')
+                    errors.append(f'{label}: {metric} must be null when observed_settlements == 0')
+
+    # Reconcile cohorts summary against single_leg_summaries.
+    if isinstance(cohorts, dict) and set(cohorts.keys()) == VALID_COHORTS:
+        for cname in sorted(VALID_COHORTS):
+            cobj = cohorts[cname]
+            if not isinstance(cobj, dict):
+                continue
+            bucket = cohort_buckets[cname]
+            exp_total = len(bucket)
+            exp_pass = sum(1 for r in bucket if r.get('passes_min_coverage') is True)
+            exp_below = sum(1 for r in bucket if r.get('passes_min_coverage') is False)
+            if cobj.get('series_total') != exp_total:
+                errors.append(f'cohorts.{cname}.series_total={cobj.get("series_total")} != {exp_total}')
+            if cobj.get('series_passing_min_coverage') != exp_pass:
+                errors.append(
+                    f'cohorts.{cname}.series_passing_min_coverage={cobj.get("series_passing_min_coverage")} != {exp_pass}'
+                )
+            if cobj.get('series_below_min_coverage') != exp_below:
+                errors.append(
+                    f'cohorts.{cname}.series_below_min_coverage={cobj.get("series_below_min_coverage")} != {exp_below}'
+                )
+            non_null_missing = [Decimal(str(r['missing_rate_pct'])) for r in bucket if _is_finite_number(r.get('missing_rate_pct'))]
+            declared_med = cobj.get('median_missing_rate_pct')
+            if not non_null_missing:
+                if declared_med is not None:
+                    errors.append(f'cohorts.{cname}.median_missing_rate_pct must be null when no series has missing_rate_pct')
+            else:
+                true_med = Decimal(str(median(non_null_missing)))
+                if not _is_finite_number(declared_med) or abs(Decimal(str(declared_med)) - true_med) > Decimal('0.001'):
+                    errors.append(f'cohorts.{cname}.median_missing_rate_pct={declared_med} != {true_med}')
 
     pair_rows = payload.get('pair_carry_summaries')
     if not isinstance(pair_rows, list):
         errors.append('pair_carry_summaries must be an array')
     else:
         for idx, row in enumerate(pair_rows):
+            label = f'pair_carry_summaries[{idx}]'
             if not isinstance(row, dict):
-                errors.append(f'pair_carry_summaries[{idx}] must be an object')
+                errors.append(f'{label} must be an object')
                 continue
+            _check_exact_keys(row, PAIR_CARRY_KEYS, label, errors)
+
+            sym = row.get('symbol')
+            if not isinstance(sym, str) or not (1 <= len(sym) <= 64):
+                errors.append(f'{label}: invalid symbol {sym!r}')
             if row.get('route_type') not in VALID_ROUTE_TYPES:
-                errors.append(f'pair_carry_summaries[{idx}]: invalid route_type {row.get("route_type")!r}')
-            if row.get('cohort') not in {'fixed_interval', 'interval_changed'}:
-                errors.append(f'pair_carry_summaries[{idx}]: invalid cohort {row.get("cohort")!r}')
+                errors.append(f'{label}: invalid route_type {row.get("route_type")!r}')
+            for leg_key in ('long_exchange', 'short_exchange'):
+                lv = row.get(leg_key)
+                if not isinstance(lv, str) or not VENUE_RE.match(lv):
+                    errors.append(f'{label}: invalid {leg_key} {lv!r}')
+            if row.get('cohort') not in VALID_COHORTS:
+                errors.append(f'{label}: invalid cohort {row.get("cohort")!r}')
+
+            aligned = row.get('aligned_windows_observed')
+            missing = row.get('missing_rate_pct')
+            passes = row.get('passes_min_coverage')
+            pos_carry = row.get('positive_carry_share_pct')
+            flips = row.get('direction_flips')
+            gross = row.get('gross_cumulative_net_pct')
+
+            if not _is_nonneg_int(aligned):
+                errors.append(f'{label}: aligned_windows_observed must be integer >= 0')
+                continue
+            if not isinstance(passes, bool):
+                errors.append(f'{label}: passes_min_coverage must be boolean')
+                continue
+            if missing is not None and (not _is_finite_number(missing) or not (0 <= missing <= 100)):
+                errors.append(f'{label}: missing_rate_pct must be null or in [0, 100]')
+            if pos_carry is not None and (not _is_finite_number(pos_carry) or not (0 <= pos_carry <= 100)):
+                errors.append(f'{label}: positive_carry_share_pct must be null or in [0, 100]')
+            if flips is not None and not _is_nonneg_int(flips):
+                errors.append(f'{label}: direction_flips must be null or integer >= 0')
+            if gross is not None and not _is_finite_number(gross):
+                errors.append(f'{label}: gross_cumulative_net_pct must be null or finite number')
+
+            if aligned == 0:
+                for metric in ('positive_carry_share_pct', 'direction_flips', 'gross_cumulative_net_pct'):
+                    if row.get(metric) is not None:
+                        errors.append(f'{label}: {metric} must be null when aligned_windows_observed == 0')
+                if passes is not False:
+                    errors.append(f'{label}: passes_min_coverage must be false when aligned_windows_observed == 0')
+                if _is_finite_number(missing) and abs(Decimal(str(missing)) - Decimal('100')) > Decimal('0.001'):
+                    errors.append(f'{label}: missing_rate_pct must be 100 or null when aligned_windows_observed == 0')
+            elif missing is None:
+                if passes is not False:
+                    errors.append(f'{label}: passes_min_coverage must be false when missing_rate_pct is null')
+            elif _is_finite_number(missing):
+                coverage = Decimal('100') - Decimal(str(missing))
+                expected_pass = coverage >= min_cov_dec
+                if passes is not expected_pass:
+                    errors.append(f'{label}: passes_min_coverage={passes} contradicts coverage {coverage}%')
 
     return errors
 
 
 def run_self_test() -> None:
-    """Verify full_month sparse missing-rate math and cohort separation using synthetic fixtures."""
+    """Verify full_month sparse missing-rate math, schema strictness, and cohort/pair rules."""
     schema_path = Path(__file__).resolve().parent / 'research_03_schema.json'
     schema = json.loads(schema_path.read_text(encoding='utf-8'))
     assert schema['properties']['window_mode']['const'] == 'full_month'
@@ -217,7 +444,7 @@ def run_self_test() -> None:
                 'series_total': 1,
                 'series_passing_min_coverage': 1,
                 'series_below_min_coverage': 0,
-                'median_missing_rate_pct': None,
+                'median_missing_rate_pct': 8.3333,
             },
         },
         'single_leg_summaries': [
@@ -239,31 +466,103 @@ def run_self_test() -> None:
                 'symbol': 'SYNTH_SWITCH',
                 'cohort': 'interval_changed',
                 'intervals_observed_hours': [8, 4],
-                'expected_settlements': None,
+                'expected_settlements': 120,
                 'observed_settlements': 110,
-                'missing_rate_pct': None,
+                'missing_rate_pct': 8.3333,
                 'passes_min_coverage': True,
                 'positive_rate_share_pct': 62.7273,
                 'direction_flips': 4,
                 'cumulative_rate_pct': 1.25,
             },
         ],
-        'pair_carry_summaries': [],
+        'pair_carry_summaries': [
+            {
+                'symbol': 'SYNTH_PAIR',
+                'route_type': 'FF',
+                'long_exchange': 'binance',
+                'short_exchange': 'bybit',
+                'cohort': 'fixed_interval',
+                'aligned_windows_observed': 90,
+                'missing_rate_pct': 3.2258,
+                'passes_min_coverage': True,
+                'positive_carry_share_pct': 75.5556,
+                'direction_flips': 3,
+                'gross_cumulative_net_pct': 1.42,
+            },
+        ],
     }
     errs = validate_summary(valid_fixture)
     assert not errs, f'Expected valid synthetic fixture, got errors: {errs}'
 
-    # Negative test 1: claiming 0% missing rate on 1/93 sparse December series MUST fail.
-    bad_missing = json.loads(json.dumps(valid_fixture))
-    bad_missing['single_leg_summaries'][0]['missing_rate_pct'] = 0.0
-    assert validate_summary(bad_missing), 'Validator must reject fake 0% missing rate on sparse month'
+    def clone() -> dict[str, Any]:
+        return json.loads(json.dumps(valid_fixture))
 
-    # Negative test 2: mixing 8h and 4h inside fixed_interval cohort MUST fail.
-    bad_cohort = json.loads(json.dumps(valid_fixture))
-    bad_cohort['single_leg_summaries'][0]['intervals_observed_hours'] = [8, 4]
-    assert validate_summary(bad_cohort), 'Validator must reject mixed intervals in fixed_interval cohort'
+    # Negative 1: missing required top-level key
+    n1 = clone()
+    del n1['publication_status']
+    assert validate_summary(n1), 'Must reject missing publication_status'
 
-    print('OK: research_03_schema.json & validate_research_03.py self-test passed (full_month 98.9247% & cohort separation verified)')
+    # Negative 2: disallowed extra top-level key (e.g. raw_ticks)
+    n2 = clone()
+    n2['raw_ticks'] = []
+    assert validate_summary(n2), 'Must reject extra top-level field raw_ticks'
+
+    # Negative 3: non-full-month UTC boundary
+    n3 = clone()
+    n3['window_start_utc'] = '2026-12-31T00:00:00Z'
+    assert validate_summary(n3), 'Must reject wrong window_start_utc'
+
+    # Negative 4: fake 0% missing rate on 1/93 sparse December series
+    n4 = clone()
+    n4['single_leg_summaries'][0]['missing_rate_pct'] = 0.0
+    assert validate_summary(n4), 'Must reject fake 0% missing rate on sparse month'
+
+    # Negative 5: mixing 8h and 4h inside fixed_interval cohort
+    n5 = clone()
+    n5['single_leg_summaries'][0]['intervals_observed_hours'] = [8, 4]
+    assert validate_summary(n5), 'Must reject mixed intervals in fixed_interval cohort'
+
+    # Negative 6: interval_changed fake 0% missing / passes=True on 2/150
+    n6 = clone()
+    n6['single_leg_summaries'][1].update(
+        {'expected_settlements': 150, 'observed_settlements': 2, 'missing_rate_pct': 0.0, 'passes_min_coverage': True}
+    )
+    assert validate_summary(n6), 'Must reject fake 0% missing rate on interval_changed'
+
+    # Negative 7: interval_changed with unknown denominator claiming passes_min_coverage=True
+    n7 = clone()
+    n7['single_leg_summaries'][1].update(
+        {'expected_settlements': None, 'missing_rate_pct': None, 'passes_min_coverage': True}
+    )
+    assert validate_summary(n7), 'Must reject passes_min_coverage=True when expected_settlements is null'
+
+    # Negative 8: cohorts summary contradicts single_leg_summaries counts
+    n8 = clone()
+    n8['cohorts']['fixed_interval']['series_total'] = 99
+    assert validate_summary(n8), 'Must reject cohorts count mismatch'
+
+    # Negative 9: pair_carry_summaries missing required keys
+    n9 = clone()
+    n9['pair_carry_summaries'] = [{'route_type': 'FF', 'cohort': 'fixed_interval'}]
+    assert validate_summary(n9), 'Must reject incomplete pair_carry_summaries item'
+
+    # Negative 10: pair_carry_summaries 0 aligned windows claiming 100% win rate / 42% return / passes=True
+    n10 = clone()
+    n10['pair_carry_summaries'][0].update(
+        {
+            'aligned_windows_observed': 0,
+            'missing_rate_pct': 100.0,
+            'passes_min_coverage': True,
+            'positive_carry_share_pct': 100.0,
+            'gross_cumulative_net_pct': 42.0,
+        }
+    )
+    assert validate_summary(n10), 'Must reject non-null metrics / passes=True when aligned_windows_observed == 0'
+
+    print(
+        'OK: research_03_schema.json & validate_research_03.py self-test passed '
+        '(10/10 negative counterexamples rejected; full_month 98.9247% & cohort/pair rules verified)'
+    )
 
 
 def main() -> None:
