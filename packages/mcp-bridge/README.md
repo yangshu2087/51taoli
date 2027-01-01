@@ -1,4 +1,4 @@
-# `@51taoli/mcp-bridge` — Zero-Dependency Read-Only MCP stdio Bridge
+# 51taoli — Zero-Dependency Read-Only MCP stdio Bridge
 
 **51taoli / 51套利研究组** · [MCP & API Hub](https://51taoli.com/mcp-api/) · [English Hub](https://51taoli.com/en/mcp-api/) · [MIT License](../../LICENSE) · [Data Notice](../../DATA-NOTICE.md)
 
@@ -12,14 +12,13 @@ A lightweight, **zero-dependency** Node.js 20+ CLI bridge that forwards local st
 
 ## Usage
 
+Prefer the free remote URL directly when your client supports Streamable HTTP. For stdio, use the script in this repository; no npm install is needed. The script waits for JSON-RPC on stdin.
+
 ### Free Edge Remote (No API Key, 5 Tools)
 
 ```bash
-# Directly from this repository (Node.js 20+)
+# From the root of the downloaded or cloned repository (Node.js 20+)
 node packages/mcp-bridge/bin/taoli-mcp-bridge.mjs
-
-# Or via npx once published
-npx -y @51taoli/mcp-bridge
 ```
 
 ### Paid Developer Remote (Starter 7 / Pro 8 Tools)
@@ -31,12 +30,14 @@ node packages/mcp-bridge/bin/taoli-mcp-bridge.mjs --url https://api.51taoli.com/
 
 ### Claude Desktop `claude_desktop_config.json` Snippet
 
+Replace the sample script path with its absolute path on your computer. If Desktop cannot find `node`, use the full path to the Node.js executable. Restart Desktop, confirm `tools/list` returns five free tools and call `get_data_status` with `{}`.
+
 ```json
 {
   "mcpServers": {
     "taoli": {
-      "command": "npx",
-      "args": ["-y", "@51taoli/mcp-bridge"]
+      "command": "node",
+      "args": ["/absolute/path/to/51taoli/packages/mcp-bridge/bin/taoli-mcp-bridge.mjs", "--url", "https://mcp.51taoli.com/mcp"]
     }
   }
 }

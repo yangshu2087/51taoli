@@ -1,10 +1,10 @@
 {
   "mcpServers": {
     "taoli": {
-      "command": "npx",
+      "command": "node",
       "args": [
-        "-y",
-        "mcp-remote",
+        "/absolute/path/to/51taoli/packages/mcp-bridge/bin/taoli-mcp-bridge.mjs",
+        "--url",
         "https://mcp.51taoli.com/mcp"
       ]
     }

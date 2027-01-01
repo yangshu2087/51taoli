@@ -33,10 +33,10 @@
 | **ChatGPT** | 若工作区允许，在 Settings → Apps → Advanced settings 启用 Developer mode，创建自定义应用，填写 `https://mcp.51taoli.com/mcp`，选择 No authentication。 |
 | **通用 MCP / Dify / Coze** | 选择 Streamable HTTP（需平台支持），填 `https://mcp.51taoli.com/mcp` 不加鉴权头；初始化后调用 `tools/list`。 |
 
-**Claude Desktop 本地桥接备选**：安装 Node.js 和 `npx`，将以下条目合并到 `claude_desktop_config.json` 后重启（也可使用本仓零依赖官方桥接包 [`packages/mcp-bridge/`](packages/mcp-bridge/README.md)，通过 `npx -y @51taoli/mcp-bridge` 或 `node packages/mcp-bridge/bin/taoli-mcp-bridge.mjs` 运行）。与 Connectors 二选一。
+**Claude Desktop 本地桥接备选**：仅在不能直连时使用。下载或克隆本仓，安装 Node.js 20+，把下方脚本路径换成本机[桥接脚本](packages/mcp-bridge/README.md)的绝对路径。合并到 `claude_desktop_config.json` 后重启，确认列出 5 个工具并调用 `get_data_status`。不要同时启用 Connectors。
 
 ```json
-{"mcpServers":{"taoli":{"command":"npx","args":["-y","mcp-remote","https://mcp.51taoli.com/mcp"]}}}
+{"mcpServers":{"taoli":{"command":"node","args":["/absolute/path/to/51taoli/packages/mcp-bridge/bin/taoli-mcp-bridge.mjs","--url","https://mcp.51taoli.com/mcp"]}}}
 ```
 
 付费时在本机私密设置 `TAOLI_API_KEY`，不要发送到聊天或提交到项目。Claude Code 可能将展开后的请求头保存在本地配置中。
@@ -134,7 +134,7 @@ curl -sS "https://api.51taoli.com/developer/v2/routes?asset=BTC&limit=5" \
 | [`examples/n8n.json`](examples/n8n.json) | 可直接导入的 n8n 工作流模板（三路 RSS → Telegram / Discord 社群播报） |
 | [`examples/n8n-risk-radar.json`](examples/n8n-risk-radar.json) | 生产级 n8n 模板：47 所充提暂停与核心风险 RSS 雷达（投递后确认防漏播） |
 | [`examples/n8n-daily-digest.json`](examples/n8n-daily-digest.json) | 生产级 n8n 模板：每日资金费极值汇总播报（保留原始周期，投递后确认防漏播） |
-| [`packages/mcp-bridge/README.md`](packages/mcp-bridge/README.md) | 零依赖只读 `npx` stdio→HTTP 透传桥接包（[`taoli-mcp-bridge.mjs`](packages/mcp-bridge/bin/taoli-mcp-bridge.mjs)），仅白名单放行官方免费/付费 MCP 端点 |
+| [`packages/mcp-bridge/README.md`](packages/mcp-bridge/README.md) | 零依赖只读 Node.js stdio→HTTP 透传桥接包（[`taoli-mcp-bridge.mjs`](packages/mcp-bridge/bin/taoli-mcp-bridge.mjs)），仅白名单放行官方免费/付费 MCP 端点 |
 | [`examples/clients/README.md`](examples/clients/README.md) | 6 大 MCP 客户端独立配置文件（Claude Code / Claude Desktop / Cursor / Codex CLI / ChatGPT / 通用 MCP） |
 | [`tools/README.md`](tools/README.md) | 零依赖精确十进制套利复算工具库（[`tools/arbitrage_math.py`](tools/arbitrage_math.py) 与 [`tools/arbitrage_math.ts`](tools/arbitrage_math.ts) 含单测）：开清差、20 档盘口 VWAP 滑点、跨周期资金费回本与稳定币汇差拆分 |
 | [`datasets/DATASET_CARD.md`](datasets/DATASET_CARD.md) | 零商业推广链 47 所纯研究公开数据集（[`exchanges_47_research.csv`](datasets/exchanges_47_research.csv)、[`exchanges_47_research.json`](datasets/exchanges_47_research.json)）与 Kaggle 一键验真 Notebook（[`kaggle_verify.ipynb`](datasets/kaggle_verify.ipynb)） |

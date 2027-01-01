@@ -21,10 +21,10 @@ Read-only markets across **47 exchanges (45 derivatives / 31 spot)**. The [self-
 | ChatGPT | If enabled for your workspace, turn on Developer mode under Settings → Apps → Advanced settings. Create a custom app with the free MCP URL and **No authentication**. |
 | Generic MCP | Select Streamable HTTP, set the free URL without headers, initialize, then request `tools/list`. |
 
-**Claude Desktop stdio alternative** (Node.js and `npx` required): merge this entry into `claude_desktop_config.json` and restart Desktop (or use the zero-dependency first-party [`@51taoli/mcp-bridge`](packages/mcp-bridge/README.md) via `npx -y @51taoli/mcp-bridge`). Do not configure both paths.
+**Claude Desktop stdio alternative**: only if direct HTTP is unavailable. Clone or download this repository, install Node.js 20+, and replace the example path below with the absolute path to the [local bridge](packages/mcp-bridge/README.md). Merge into `claude_desktop_config.json`, restart, check for 5 tools and call `get_data_status`. Do not also enable Connectors.
 
 ```json
-{"mcpServers":{"taoli":{"command":"npx","args":["-y","mcp-remote","https://mcp.51taoli.com/mcp"]}}}
+{"mcpServers":{"taoli":{"command":"node","args":["/absolute/path/to/51taoli/packages/mcp-bridge/bin/taoli-mcp-bridge.mjs","--url","https://mcp.51taoli.com/mcp"]}}}
 ```
 
 For paid access, set `TAOLI_API_KEY` privately. Use only clients supporting custom Bearer headers; never paste a key into chat or commit it to a project. Claude Code can store the expanded header in local configuration.
@@ -44,7 +44,7 @@ Three RSS feeds: [signals](https://mcp.51taoli.com/rss/signals.xml?lang=en), [fu
 
 ## Open-source math tools & 47-exchange research dataset
 
-- [Zero-dependency `npx` MCP stdio bridge (`packages/mcp-bridge/`)](packages/mcp-bridge/README.md): lightweight read-only passthrough strictly allowlisting `https://mcp.51taoli.com/mcp` and `https://api.51taoli.com/developer/mcp` (`TAOLI_API_KEY`).
+- [Zero-dependency Node.js MCP stdio bridge (`packages/mcp-bridge/`)](packages/mcp-bridge/README.md): lightweight read-only passthrough strictly allowlisting `https://mcp.51taoli.com/mcp` and `https://api.51taoli.com/developer/mcp` (`TAOLI_API_KEY`).
 - [Zero-dependency arbitrage math (`tools/`)](tools/README.md): exact-decimal Python ([`arbitrage_math.py`](tools/arbitrage_math.py)) and TypeScript ([`arbitrage_math.ts`](tools/arbitrage_math.ts)) libraries for spreads, 20-level VWAP slippage, cross-interval (`1h`/`2h`/`4h`/`8h`) funding payback, and stablecoin FX decomposition.
 - [47-exchange research dataset (`datasets/`)](datasets/DATASET_CARD.md): zero-commercial-link [`exchanges_47_research.csv`](datasets/exchanges_47_research.csv), [`exchanges_47_research.json`](datasets/exchanges_47_research.json), Kaggle-ready [`kaggle_verify.ipynb`](datasets/kaggle_verify.ipynb) (missing VIP0 maker fees left empty/`null`), and Research #03 schema [`research_03_schema.json`](datasets/research_03_schema.json).
 

@@ -14,7 +14,7 @@ Drop-in configuration templates for the 6 primary MCP clients covering **47 exch
 | Client | Config File | Target Path / Setup |
 | --- | --- | --- |
 | **Claude Code** | [`claude-code.json`](claude-code.json) | Copy to project `.mcp.json` or run `claude mcp add --transport http taoli https://mcp.51taoli.com/mcp` |
-| **Claude Desktop** | [`claude-desktop.json`](claude-desktop.json) | Merge into `claude_desktop_config.json` (stdio bridge via `mcp-remote`, or zero-dep `npx -y @51taoli/mcp-bridge` / [`packages/mcp-bridge/`](../../packages/mcp-bridge/README.md)); or use native Settings → Connectors (do not enable both) |
+| **Claude Desktop** | [`claude-desktop.json`](claude-desktop.json) | Prefer Settings → Connectors → `https://mcp.51taoli.com/mcp` (no auth). For stdio instead, use Node.js 20+, replace the example path with the absolute path to the [local bridge](../../packages/mcp-bridge/README.md), merge into `claude_desktop_config.json` and restart. |
 | **Cursor** | [`cursor.json`](cursor.json) | Copy/merge into `.cursor/mcp.json` |
 | **Codex CLI** | [`codex-cli.toml`](codex-cli.toml) | Merge into `~/.codex/config.toml` or run `codex mcp add taoli --url https://mcp.51taoli.com/mcp` |
 | **ChatGPT** | [`chatgpt.json`](chatgpt.json) | Developer mode custom app settings (`Settings -> Apps -> Advanced settings -> Developer mode`) |
