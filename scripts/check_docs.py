@@ -439,18 +439,28 @@ def check_datasets():
     json_path = ROOT / 'datasets' / 'exchanges_47_research.json'
     nb_path = ROOT / 'datasets' / 'kaggle_verify.ipynb'
     card_path = ROOT / 'datasets' / 'DATASET_CARD.md'
+    r3_schema_path = ROOT / 'datasets' / 'research_03_schema.json'
+    r3_val_path = ROOT / 'datasets' / 'validate_research_03.py'
 
-    for path in (csv_path, json_path, nb_path, card_path):
+    for path in (csv_path, json_path, nb_path, card_path, r3_schema_path, r3_val_path):
         if not path.is_file():
             errors.append(f'datasets: missing required file {path.relative_to(ROOT)}')
             return
 
-    # Dual raw scan on CSV, JSON, notebook, and card for zero commercial/referral strings.
-    for path in (csv_path, json_path, nb_path, card_path):
+    # Dual raw scan on CSV, JSON, notebook, card, and Research #03 schema for zero commercial/referral strings.
+    for path in (csv_path, json_path, nb_path, card_path, r3_schema_path):
         raw_text = path.read_text(encoding='utf-8')
         for lineno, line in enumerate(raw_text.splitlines(), 1):
             if DATASET_FORBIDDEN.search(line):
                 errors.append(f'{path.relative_to(ROOT)}:{lineno}: prohibited commercial/branding token in dataset artifact')
+
+    # Validate Research #03 JSON Schema & reproducibility validator self-test.
+    r3_schema = json.loads(r3_schema_path.read_text(encoding='utf-8'))
+    if r3_schema.get('properties', {}).get('window_mode', {}).get('const') != 'full_month':
+        errors.append('datasets/research_03_schema.json: window_mode const must be full_month')
+    r3_res = subprocess.run([sys.executable, str(r3_val_path), '--self-test'], text=True, capture_output=True)
+    if r3_res.returncode:
+        errors.append(f'datasets/validate_research_03.py --self-test failed\n{r3_res.stderr}')
 
     with csv_path.open('r', encoding='utf-8', newline='') as fh:
         reader = csv.DictReader(fh)
@@ -602,6 +612,20 @@ def check_client_configs():
             errors.append(f'examples/clients/{filename}: expected free MCP URL {FREE_URL}')
 
 
+def check_agent_manifests():
+    llms_api = ROOT / 'llms-api.txt'
+    skill_md = ROOT / 'SKILL.md'
+    for path in (llms_api, skill_md):
+        if not path.is_file():
+            errors.append(f'missing required agent manifest: {path.name}')
+            continue
+        text = path.read_text(encoding='utf-8')
+        if FREE_URL not in text or PAID_URL not in text or '/v1/live.md' not in text:
+            errors.append(f'{path.name}: must reference free/paid MCP URLs and /v1/live.md')
+    if skill_md.is_file() and not skill_md.read_text(encoding='utf-8').startswith('---\nname: 51taoli-arbitrage-mcp'):
+        errors.append('SKILL.md: missing expected YAML frontmatter header')
+
+
 def check_mcp_bridge():
     bridge_dir = ROOT / 'packages' / 'mcp-bridge'
     pkg_path = bridge_dir / 'package.json'
@@ -677,6 +701,11 @@ try:
     check_mcp_bridge()
 except (OSError, ValueError, KeyError) as exc:
     errors.append(f'packages/mcp-bridge: {exc}')
+
+try:
+    check_agent_manifests()
+except OSError as exc:
+    errors.append(f'agent manifests: {exc}')
 
 links = 0
 images = set()

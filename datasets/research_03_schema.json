@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/yangshu2087/51taoli/blob/main/datasets/research_03_schema.json",
+  "title": "51taoli Research #03 — Authorized Monthly Historical Funding Summary Schema",
+  "description": "Schema contract for authorized monthly historical funding-rate summaries generated offline from frozen cold-archive snapshots. Publishes aggregated statistics, methodology metadata, and missing-rate disclosure ONLY — never raw tick dumps and never fabricated numbers. Missing values are null (never zero).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "dataset_name",
+    "publisher",
+    "publication_status",
+    "commercial_links_included",
+    "window_mode",
+    "month_utc",
+    "window_start_utc",
+    "window_end_utc",
+    "min_coverage_pct",
+    "methodology_version",
+    "missing_value_policy",
+    "cohorts",
+    "single_leg_summaries",
+    "pair_carry_summaries"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "dataset_name": {
+      "type": "string",
+      "const": "51taoli-research-03-monthly-funding-summary"
+    },
+    "publisher": {
+      "type": "string",
+      "const": "51taoli / 51套利研究组"
+    },
+    "publication_status": {
+      "type": "string",
+      "enum": ["schema_ready_awaiting_authorized_export", "authorized_published"],
+      "description": "Distinguishes schema-only scaffold from an authorized published monthly export."
+    },
+    "commercial_links_included": {
+      "type": "boolean",
+      "const": false
+    },
+    "window_mode": {
+      "type": "string",
+      "const": "full_month",
+      "description": "Explicit UTC calendar month denominator (first second of month to first second of next month) so sparse series disclose true missing_rate_pct."
+    },
+    "month_utc": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+    },
+    "window_start_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "window_end_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "min_coverage_pct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Minimum observed/expected coverage percentage required for inclusion in headline cohort statistics."
+    },
+    "methodology_version": {
+      "type": "string",
+      "pattern": "^v[0-9]+\\.[0-9]+$"
+    },
+    "missing_value_policy": {
+      "type": "string",
+      "const": "null_is_never_zero; sparse_months_disclose_full_month_missing_rate"
+    },
+    "cohorts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fixed_interval", "interval_changed"],
+      "description": "Strictly separates constant-cadence contracts from mid-month cadence switches (e.g. 8h->4h->8h) so gap/flip metrics are never distorted.",
+      "properties": {
+        "fixed_interval": {
+          "$ref": "#/$defs/cohortSummary"
+        },
+        "interval_changed": {
+          "$ref": "#/$defs/cohortSummary"
+        }
+      }
+    },
+    "single_leg_summaries": {
+      "type": "array",
+      "description": "Per-(venue, symbol) single-leg funding statistics; must remain empty until authorized export is populated.",
+      "items": {
+        "$ref": "#/$defs/singleLegSummary"
+      }
+    },
+    "pair_carry_summaries": {
+      "type": "array",
+      "description": "Two-leg same-window funding carry persistence statistics (distinct from single-leg positive-rate share).",
+      "items": {
+        "$ref": "#/$defs/pairCarrySummary"
+      }
+    }
+  },
+  "$defs": {
+    "cohortSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "series_total",
+        "series_passing_min_coverage",
+        "series_below_min_coverage",
+        "median_missing_rate_pct"
+      ],
+      "properties": {
+        "series_total": { "type": "integer", "minimum": 0 },
+        "series_passing_min_coverage": { "type": "integer", "minimum": 0 },
+        "series_below_min_coverage": { "type": "integer", "minimum": 0 },
+        "median_missing_rate_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 100 }
+      }
+    },
+    "singleLegSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exchange_id",
+        "symbol",
+        "cohort",
+        "intervals_observed_hours",
+        "expected_settlements",
+        "observed_settlements",
+        "missing_rate_pct",
+        "passes_min_coverage",
+        "positive_rate_share_pct",
+        "direction_flips",
+        "cumulative_rate_pct"
+      ],
+      "properties": {
+        "exchange_id": { "type": "string", "pattern": "^[a-z0-9_-]{1,32}$" },
+        "symbol": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "cohort": { "type": "string", "enum": ["fixed_interval", "interval_changed"] },
+        "intervals_observed_hours": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "number", "exclusiveMinimum": 0 }
+        },
+        "expected_settlements": { "type": ["integer", "null"], "minimum": 1 },
+        "observed_settlements": { "type": "integer", "minimum": 0 },
+        "missing_rate_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+        "passes_min_coverage": { "type": "boolean" },
+        "positive_rate_share_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+        "direction_flips": { "type": ["integer", "null"], "minimum": 0 },
+        "cumulative_rate_pct": { "type": ["number", "null"] }
+      }
+    },
+    "pairCarrySummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "symbol",
+        "route_type",
+        "long_exchange",
+        "short_exchange",
+        "cohort",
+        "aligned_windows_observed",
+        "missing_rate_pct",
+        "passes_min_coverage",
+        "positive_carry_share_pct",
+        "direction_flips",
+        "gross_cumulative_net_pct"
+      ],
+      "properties": {
+        "symbol": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "route_type": { "type": "string", "enum": ["FF", "SF", "FS", "TF", "FT"] },
+        "long_exchange": { "type": "string", "pattern": "^[a-z0-9_-]{1,32}$" },
+        "short_exchange": { "type": "string", "pattern": "^[a-z0-9_-]{1,32}$" },
+        "cohort": { "type": "string", "enum": ["fixed_interval", "interval_changed"] },
+        "aligned_windows_observed": { "type": "integer", "minimum": 0 },
+        "missing_rate_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+        "passes_min_coverage": { "type": "boolean" },
+        "positive_carry_share_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+        "direction_flips": { "type": ["integer", "null"], "minimum": 0 },
+        "gross_cumulative_net_pct": { "type": ["number", "null"] }
+      }
+    }
+  }
+}

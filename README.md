@@ -23,14 +23,15 @@
 
 **Developer** · `https://api.51taoli.com/developer/mcp` · Bearer API key. Starter: 7 tools; Pro: 8 tools. Use `tools/list` on the selected remote; do not assume the catalogs are additive.
 
-| Client | Free setup |
+| Client | Free 3-step setup |
 | --- | --- |
-| Claude Code | `claude mcp add --transport http taoli https://mcp.51taoli.com/mcp` |
-| Claude Desktop | Settings → Connectors → Add custom connector → paste the free URL and connect without authentication. For local stdio configuration use the bridge below instead. |
-| Cursor | In `.cursor/mcp.json`: `{"mcpServers":{"taoli":{"url":"https://mcp.51taoli.com/mcp"}}}` |
-| Codex CLI | `codex mcp add taoli --url https://mcp.51taoli.com/mcp` |
-| ChatGPT | If enabled for your workspace, turn on Developer mode under Settings → Apps → Advanced settings. Create a custom app with the free MCP URL and **No authentication**. |
-| Generic MCP | Select Streamable HTTP, set the free URL without headers, initialize, then request `tools/list`. |
+| **Cherry Studio** | Settings → MCP Servers → Add → Type: **Streamable HTTP**, URL: `https://mcp.51taoli.com/mcp`, No auth → Save & enable; run the prompt above. |
+| **Cursor** | Create/edit `.cursor/mcp.json`: `{"mcpServers":{"taoli":{"url":"https://mcp.51taoli.com/mcp"}}}` → reload MCP tools → ask Cursor to call `get_data_status`. |
+| **Claude Desktop** | Settings → Connectors → Add custom connector → paste `https://mcp.51taoli.com/mcp` with **No authentication** (or use the local stdio bridge below — never enable both). |
+| **Claude Code** | Run `claude mcp add --transport http taoli https://mcp.51taoli.com/mcp` → verify with `/mcp` → run the starter prompt. |
+| **Codex CLI** | `codex mcp add taoli --url https://mcp.51taoli.com/mcp` |
+| **ChatGPT** | If enabled for your workspace, turn on Developer mode under Settings → Apps → Advanced settings. Create a custom app with `https://mcp.51taoli.com/mcp` and **No authentication**. |
+| **Generic MCP / Dify / Coze** | Select Streamable HTTP (where supported), set `https://mcp.51taoli.com/mcp` without auth headers, initialize, then request `tools/list`. |
 
 **Claude Desktop stdio alternative** (Node.js and `npx` required): merge this entry into `claude_desktop_config.json` and restart Desktop (or use the zero-dependency first-party [`@51taoli/mcp-bridge`](packages/mcp-bridge/README.md) via `npx -y @51taoli/mcp-bridge` / `node packages/mcp-bridge/bin/taoli-mcp-bridge.mjs`). Do not configure both paths.
 
@@ -65,6 +66,11 @@ curl -sS "https://mcp.51taoli.com/v1/signals?limit=5"
 
 # 4. Full 47-exchange directory (T1–T5 tiers, perp/spot support, 42 eligible for import, 5 observation-only)
 curl -sS "https://api.51taoli.com/v2/public/exchanges"
+
+# 5. Cache-only live Markdown snapshot (0 origin fetches), compact API contract & Agent Skill spec
+curl -sS "https://mcp.51taoli.com/v1/live.md"
+curl -sS "https://mcp.51taoli.com/llms-api.txt"
+curl -sS "https://mcp.51taoli.com/skill.md"
 ```
 
 Need a paid full-market exact query (Starter / Pro)? Note that `/developer/v1/routes` and cursor-paginated `/developer/v2/routes` filter by `asset` (not `symbol`):
@@ -117,6 +123,8 @@ This repository (`51taoli-public`) is the **single official open integration hub
 | Path | Purpose |
 | --- | --- |
 | [`llms.txt`](llms.txt) | Concise machine-readable site, endpoint, and MCP guide for AI agents |
+| [`llms-api.txt`](llms-api.txt) | Compact single-source API & MCP contract synced with `https://mcp.51taoli.com/llms-api.txt` |
+| [`SKILL.md`](SKILL.md) | 2026 standard AI Agent Skill spec (Claude Code / Codex / OpenClaw / Cherry Studio / Cursor) synced with `https://mcp.51taoli.com/skill.md` |
 | [`openapi.yaml`](openapi.yaml) | OpenAPI 3.1 specification covering Free Edge (`/v1/*`), Public Directory (`/v2/public/exchanges`), and Paid Developer (`/developer/v1/*`, `/developer/v2/routes`) APIs |
 | [`server.json`](server.json) | Official MCP Registry format (2025-12-11) |
 | [`mcp/server-card.json`](mcp/server-card.json) | Extended card with separate free and paid catalogs |
@@ -130,6 +138,7 @@ This repository (`51taoli-public`) is the **single official open integration hub
 | [`examples/clients/README.md`](examples/clients/README.md) | Standalone MCP client configs for Claude Code, Claude Desktop, Cursor, Codex CLI, ChatGPT, and Generic MCP |
 | [`tools/README.md`](tools/README.md) | Zero-dependency exact-decimal arbitrage math library ([`tools/arbitrage_math.py`](tools/arbitrage_math.py) & [`tools/arbitrage_math.ts`](tools/arbitrage_math.ts) + unit tests): spreads, 20-level VWAP slippage, cross-interval funding payback, and stablecoin FX decomposition |
 | [`datasets/DATASET_CARD.md`](datasets/DATASET_CARD.md) | Zero-commercial-link 47-exchange research dataset ([`exchanges_47_research.csv`](datasets/exchanges_47_research.csv), [`exchanges_47_research.json`](datasets/exchanges_47_research.json)) & Kaggle verification notebook ([`kaggle_verify.ipynb`](datasets/kaggle_verify.ipynb)) |
+| [`datasets/research_03_schema.json`](datasets/research_03_schema.json) | Research #03 monthly historical funding summary JSON Schema (`full_month` missing-rate & cohort separation rules; zero fabricated numbers) + validator [`datasets/validate_research_03.py`](datasets/validate_research_03.py) |
 | [`recipes/funding-arbitrage.md`](recipes/funding-arbitrage.md) | Playbook: scanning native-interval funding arbitrage and verifying 1/3/7d settlements |
 | [`recipes/spread-alert.md`](recipes/spread-alert.md) | Playbook: discovering V2 spread signals and pre-filling web/Telegram/Lark monitors |
 | [`recipes/risk.md`](recipes/risk.md) | Playbook: AI pre-trade risk checklist (announcements & deposit/withdraw status) |
@@ -166,9 +175,22 @@ This repository (`51taoli-public`) is the **single official open integration hub
 
 ---
 
+## Objective Positioning vs. Other Arbitrage MCP Platforms
+
+Different platforms optimize for different workflows (see full side-by-side audits at [51taoli.com/en/compare/tools/](https://51taoli.com/en/compare/tools/)):
+
+| Platform | Primary Strength | Scope & Access Boundary vs. 51taoli |
+| --- | --- | --- |
+| **51taoli** | Zero-login 47 exchanges (45 perp / 31 spot across CEX + Perp DEX + TradFi/RWA), free 5-tool Remote MCP (`https://mcp.51taoli.com/mcp`), cache-only `/v1/live.md`, 20-level orderbook slippage simulation, 3 RSS feeds, and 42-venue self-hosted terminal | Free scans cover Top 200 (not full market); strictly read-only web/MCP (never places orders from web or AI); 5 venues are observation-only. |
+| **Countroom** | 59 venues across CEX/DEX/RWA, 6 languages, L2 $1k/$10k/$50k depth snapshots, `llms-api.txt`, 12-tool OAuth MCP | Remote MCP requires a paid $100/mo API plan, homepage masks unauthenticated symbols, and has no companion self-hosted execution terminal. |
+| **MarsEdge** | 8 CEX + 7 DEX (incl. equity perps), free 4-tool Remote MCP, `live.md`, `SKILL.md`, VPS self-hosted bot | Narrower venue footprint (8 CEX + 7 DEX) and L1 top-of-book focus without 20-level orderbook depth blocking, 4-gate transfer/announcement risk radar, or free RSS feeds. |
+| **ProFunding** | 29–35 on-chain Perp DEXs, 44-tool PyPI MCP, fee+slippage worked examples, automated execution | On-chain Perp DEX only (no CEX or TradFi/RWA legs) and English-only; 51taoli covers CEX + DEX + TradFi/RWA bilingually with strictly read-only MCP safety. |
+
+---
+
 ## Official Links
 
-51taoli / 51套利研究组 · [X](https://x.com/51taoli) · [YouTube](https://www.youtube.com/@51taoli) · [English MCP hub](https://51taoli.com/en/mcp-api/) · [9 Free Calculators](https://51taoli.com/en/tools/) · [Tool Comparisons](https://51taoli.com/en/compare/tools/) · [Coins](https://51taoli.com/en/coins/) · [Exchange Comparisons](https://51taoli.com/en/compare/) · [Guides](https://51taoli.com/guides/) · [Funding](https://51taoli.com/funding/)
+51taoli / 51套利研究组 · [X](https://x.com/51taoli) · [YouTube](https://www.youtube.com/@51taoli) · [Official AI Fact Sheet](https://51taoli.com/ai-info/) · [English MCP hub](https://51taoli.com/en/mcp-api/) · [Free Calculators](https://51taoli.com/en/tools/) · [Tool Comparisons](https://51taoli.com/en/compare/tools/) · [Coins](https://51taoli.com/en/coins/) · [Exchange Comparisons](https://51taoli.com/en/compare/) · [Guides](https://51taoli.com/guides/) · [Funding](https://51taoli.com/funding/)
 
 [Formulas](docs/en/FORMULAS.md) · [47 exchanges](docs/en/EXCHANGES-47.md) · [FAQ](docs/en/FAQ.md)
 
