@@ -1,0 +1,59 @@
+# 51taoli / 51套利研究组 — Machine-Readable API & MCP Contract (llms-api.txt)
+
+> Strictly read-only cross-exchange arbitrage & funding intelligence across 47 exchanges (45 perpetual, 31 spot). Self-hosted Trader route import: 42 eligible, 5 observation-only. Import never places orders.
+
+## 1. Free vs. Paid Endpoint Boundary
+- Free Edge MCP (Streamable HTTP, no API key, 5 tools, limit 1..50, no scope): POST https://mcp.51taoli.com/mcp
+  Protocol versions: 2025-06-18, 2025-03-26, 2024-11-05 | Separate read-only prompts & resources
+- Paid Developer MCP (Streamable HTTP, Authorization: Bearer <TAOLI_API_KEY>, Starter 7 tools / Pro 8 tools): POST https://api.51taoli.com/developer/mcp
+  Note: Free and paid MCP tool catalogs are independent (not additive). Call tools/list on the active remote.
+- Free Edge REST (no key, ETag/304): GET https://mcp.51taoli.com/v1/status | /v1/opportunities | /v1/funding | /v1/signals
+- Cache-Only Live Markdown Snapshot (no key, strictly 0 origin fetches): GET https://mcp.51taoli.com/v1/live.md
+- Public 47-Exchange Directory (no key): GET https://api.51taoli.com/v2/public/exchanges
+- Free RSS 2.0 Feeds (?lang=en, optional ?exchange=): https://mcp.51taoli.com/rss/signals.xml | /rss/funding.xml | /rss/risk.xml
+- Paid Developer REST (Bearer auth): GET https://api.51taoli.com/developer/v1/opportunities | /developer/v1/funding | /developer/v1/risk-intel | /developer/v1/routes | /developer/v2/routes (cursor pagination; parameter is asset, NOT symbol) | /developer/v1/route | /developer/v1/settled-funding | /developer/v1/rankings | /developer/v1/status
+
+## 2. Free MCP Tools (5 Tools at https://mcp.51taoli.com/mcp)
+- get_data_status — Check availability, freshness timestamps, mode, and 47-venue health across all 4 cached public snapshots without triggering origin recomputation.
+  params: none
+- scan_top_opportunities — Scan Top 200 cross-exchange opening spread opportunities and optional V2 strong signals from edge-cached public snapshots. Outputs Canonical 51taoli.com links.
+  params: symbol, venue, long_venue, short_venue, domain (all|crypto|tradfi), route_type (FF|SF|FS|SS|TF|FT|TT), min_spread_pct, include_signals, limit (1..50)
+- scan_funding_arbitrage — Scan Top 200 funding rate arbitrage pairs or single-venue extreme funding rates from edge-cached public snapshots.
+  params: view (pairs|single), symbol, venue, domain (all|crypto|tradfi), min_net_rate_pct, sort_mode (signed_desc|abs_desc), limit (1..50)
+- calculate_funding_payback — Estimate payback, not settled returns. Supply net rate and interval_hours or both rates with original intervals. Each leg needs an exchange ID (VIP0) or custom taker fee. No order book slippage.
+  params: net_funding_rate_pct, interval_hours, long_rate_pct, short_rate_pct, long_interval_hours, short_interval_hours, open_spread_pct, long_exchange, short_exchange, long_market (perp|spot), short_market (perp|spot), long_taker_fee_pct, short_taker_fee_pct
+- list_exchanges — Filter 47 exchanges by capability. VIP0 fees in percent; unavailable fees are null. Self-hosted Trader import does not submit orders.
+  params: type (cex|dex|cfd), market (perp|spot), trader_import_supported, search
+
+## 3. Mandatory Agent Semantics & Safety Rules
+- Always check get_data_status or UTC timestamps (generated_at_ms / expires_at_ms) first; withhold expired snapshots.
+- Preserve native funding settlement intervals (1h / 2h / 4h / 8h); never subtract raw rates across different intervals.
+- Strict null != 0: null / N/A means unavailable or unverified, never zero fee, zero funding, or zero risk.
+- Lending collection is disabled in V2 Phase 1 (lending.available: false); verify borrow availability directly on exchange.
+- Strictly read-only: never claim to execute trades, never request exchange private keys, and never auto-create monitors.
+
+## 4. Minimal Runnable Examples
+```bash
+# Free REST status & top spreads (no key)
+curl -sS "https://mcp.51taoli.com/v1/status"
+curl -sS "https://mcp.51taoli.com/v1/opportunities?limit=5"
+curl -sS "https://mcp.51taoli.com/v1/live.md"
+
+# Free Remote MCP JSON-RPC 2.0 tools/list (no key)
+curl -sS -X POST "https://mcp.51taoli.com/mcp" \
+  -H "Content-Type: application/json" \
+  -H "MCP-Protocol-Version: 2025-06-18" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+```
+
+## 5. Canonical Discovery & Verification Links
+- Agent Skill Spec: https://mcp.51taoli.com/skill.md
+- Summary Index: https://mcp.51taoli.com/llms.txt
+- Discovery Card: https://mcp.51taoli.com/.well-known/mcp/server-card.json
+- Official AI Fact Sheet: https://51taoli.com/ai-info/
+- English MCP & API Hub: https://51taoli.com/en/mcp-api/
+- Live Arbitrage Desk & 20-Level Slippage: https://51taoli.com/
+- Open-Source Integration Hub (MIT code): https://github.com/yangshu2087/51taoli
+- Market Data Notice: https://github.com/yangshu2087/51taoli/blob/main/DATA-NOTICE.md
+
+Read-only public market research snapshot. Not investment or trading advice; missing values are null (never zero).

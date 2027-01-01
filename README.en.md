@@ -1,8 +1,8 @@
 # 51taoli — English quickstart
 
-51taoli / 51套利研究组 · [X](https://x.com/51taoli) · [YouTube](https://www.youtube.com/@51taoli)
+51taoli / 51套利研究组 · [X](https://x.com/51taoli) · [YouTube](https://www.youtube.com/@51taoli) · [Telegram Community](https://t.me/taoli51) · [Telegram Announcements](https://t.me/news_51taoli)
 
-[Full guide](README.md) · [中文](README.zh-CN.md) · [MCP hub](https://51taoli.com/en/mcp-api/) · [9 Free Calculators](https://51taoli.com/en/tools/) · [Tool Comparisons](https://51taoli.com/en/compare/tools/) · [Coins](https://51taoli.com/en/coins/) · [Exchange Comparisons](https://51taoli.com/en/compare/) · [Guides](https://51taoli.com/guides/) · [Funding](https://51taoli.com/funding/)
+[Full guide](README.md) · [中文](README.zh-CN.md) · [MCP hub](https://51taoli.com/en/mcp-api/) · [11 Local Tools (9 Calculators + 2 Diagnostics)](https://51taoli.com/en/tools/) · [Tool Comparisons](https://51taoli.com/en/compare/tools/) · [AI Fact Sheet](https://51taoli.com/ai-info/) · [Coins](https://51taoli.com/en/coins/) · [Exchange Comparisons](https://51taoli.com/en/compare/) · [Guides](https://51taoli.com/guides/) · [Funding](https://51taoli.com/funding/)
 
 Read-only markets across **47 exchanges (45 derivatives / 31 spot)**. The [self-hosted terminal](https://51taoli.com/download/) accepts one-click route import for **42 exchanges**; **5 are observation-only** (BYDFi, GMTrade, Binance Alpha, BybitFi, GateFi). Import never places an order. Check both legs, the node version and live account permissions.
 
@@ -38,18 +38,18 @@ For Cursor use `{"mcpServers":{"taoli-paid":{"url":"https://api.51taoli.com/deve
 
 ## Check the data
 
-Call `get_data_status` first, then `scan_top_opportunities` with `{"limit":3}`. For free REST, try `curl -sS "https://mcp.51taoli.com/v1/funding?limit=3"`. An empty list is not a zero rate. Withhold expired results and honor `Retry-After` on HTTP 429.
+Call `get_data_status` first, then `scan_top_opportunities` with `{"limit":3}`. For free REST, try `curl -sS "https://mcp.51taoli.com/v1/funding?limit=3"`. For zero-key machine manifests and a cache-only Markdown snapshot (strictly 0 origin fetches), use `https://mcp.51taoli.com/llms-api.txt`, `https://mcp.51taoli.com/skill.md`, and `https://mcp.51taoli.com/v1/live.md`. An empty list is not a zero rate. Withhold expired results and honor `Retry-After` on HTTP 429.
 
 Three RSS feeds: [signals](https://mcp.51taoli.com/rss/signals.xml?lang=en), [funding](https://mcp.51taoli.com/rss/funding.xml?lang=en), [risk](https://mcp.51taoli.com/rss/risk.xml?lang=en). Append `?lang=en` to any feed for English. n8n templates: [3-feed broadcast](examples/n8n.json), [47-venue risk radar](examples/n8n-risk-radar.json) (post-delivery ack), and [daily funding digest](examples/n8n-daily-digest.json) (post-delivery ack). Standalone configs for all 6 MCP clients live in [`examples/clients/`](examples/clients/README.md). Check publication time and `get_data_status`: delayed, stale or degraded feeds are not live quotes.
 
 ## Open-source math tools & 47-exchange research dataset
 
 - [Zero-dependency `npx` MCP stdio bridge (`packages/mcp-bridge/`)](packages/mcp-bridge/README.md): lightweight read-only passthrough strictly allowlisting `https://mcp.51taoli.com/mcp` and `https://api.51taoli.com/developer/mcp` (`TAOLI_API_KEY`).
-- [Zero-dependency arbitrage math (`tools/`)](tools/README.md): exact-decimal Python ([`arbitrage_math.py`](tools/arbitrage_math.py)) and TypeScript ([`arbitrage_math.ts`](tools/arbitrage_math.ts)) libraries for spreads, 20-level VWAP slippage, cross-interval (`1h`/`4h`/`8h`) funding payback, and stablecoin FX decomposition.
-- [47-exchange research dataset (`datasets/`)](datasets/DATASET_CARD.md): zero-commercial-link [`exchanges_47_research.csv`](datasets/exchanges_47_research.csv), [`exchanges_47_research.json`](datasets/exchanges_47_research.json), and Kaggle-ready [`kaggle_verify.ipynb`](datasets/kaggle_verify.ipynb) (missing VIP0 maker fees left empty/`null`).
+- [Zero-dependency arbitrage math (`tools/`)](tools/README.md): exact-decimal Python ([`arbitrage_math.py`](tools/arbitrage_math.py)) and TypeScript ([`arbitrage_math.ts`](tools/arbitrage_math.ts)) libraries for spreads, 20-level VWAP slippage, cross-interval (`1h`/`2h`/`4h`/`8h`) funding payback, and stablecoin FX decomposition.
+- [47-exchange research dataset (`datasets/`)](datasets/DATASET_CARD.md): zero-commercial-link [`exchanges_47_research.csv`](datasets/exchanges_47_research.csv), [`exchanges_47_research.json`](datasets/exchanges_47_research.json), Kaggle-ready [`kaggle_verify.ipynb`](datasets/kaggle_verify.ipynb) (missing VIP0 maker fees left empty/`null`), and Research #03 schema [`research_03_schema.json`](datasets/research_03_schema.json).
 
 [Formulas](docs/en/FORMULAS.md) · [47 exchanges](docs/en/EXCHANGES-47.md) · [FAQ](docs/en/FAQ.md)
 
-[AI index](llms.txt) · [OpenAPI](openapi.yaml) · [Registry manifest](server.json) · [Extended card](mcp/server-card.json) · [Product docs](docs/README.md)
+[AI index](llms.txt) · [API contract](llms-api.txt) · [Agent Skill](SKILL.md) · [OpenAPI](openapi.yaml) · [Registry manifest](server.json) · [Extended card](mcp/server-card.json) · [Product docs](docs/README.md)
 
 [MIT](LICENSE) · [Data notice](DATA-NOTICE.md) · [Changelog](CHANGELOG.md) · [Cite](CITATION.cff)

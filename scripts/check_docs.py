@@ -49,6 +49,35 @@ PROMO_URL_PATH = re.compile(
     r'/(?:inv[i]te|j[o]in|r[e]f|reg[i]ster|sh[a]re|r/af|partn[e]r|g[o])(?:/|$)',
     re.I,
 )
+PROMO_URL_QUERY = re.compile(
+    r'(?:https?:)?//[a-z0-9-]+(?:\.[a-z0-9-]+)+[^\s)\'"<>]*[?&](?:r[e]f|referr[a]l|inv[i]te|inv[i]te_code|aff|affil[i]ate|vipC[o]de|channelC[o]de)=',
+    re.I,
+)
+PROMO_EXTERNAL_URL_PATH = re.compile(
+    r'(?:https?:)?//(?!(?:github\.com|51taoli\.com|api\.51taoli\.com|mcp\.51taoli\.com|t\.me)\b)'
+    r'(?:partn[e]r\.[a-z0-9-]+(?:\.[a-z0-9-]+)+'
+    r'|[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d+)?(?:/[^\s)\'"<>]*)?/(?:inv[i]te|j[o]in|r[e]f|reg[i]ster|sh[a]re|r/af|partn[e]r|g[o]|b)(?:/|$|\?))',
+    re.I,
+)
+FREE_TOOL_NAMES = (
+    'get_data_status',
+    'scan_top_opportunities',
+    'scan_funding_arbitrage',
+    'calculate_funding_payback',
+    'list_exchanges',
+)
+SSOT_NUMBER_DRIFT = re.compile(
+    r'(?<!\d)(?:4[689]|5[0-8])\s*(?:家|所|exchanges?\b|venues?\b)'
+    r'|(?<!\d)(?:[6789])\s*(?:free\s+tools?\b|个?免费工具)'
+    r'|免费\s*[6789]\s*工具'
+    r'|no\s+API\s+key,\s*(?:[0-46-9]|\d{2,})\s*tools?\b'
+    r'|Free\s+MCP\s+Tools\s*\(\s*(?:[0-46-9]|\d{2,})\s*Tools?'
+    r'|Available\s+Free\s+Tools\s*\(\s*(?:[0-46-9]|\d{2,})\s*\)'
+    r'|Starter[:：\s]+(?:[0-689]|\d{2,})\s*(?:tools?|工具)'
+    r'|Pro[:：\s]+(?:[0-79]|\d{2,})\s*(?:tools?|工具)'
+    r'|(?<!\d)[1-9]\s*(?:origin\s+fetch|次回源)',
+    re.I,
+)
 FREE_URL = 'https://mcp.51taoli.com/mcp'
 PAID_URL = 'https://api.51taoli.com/developer/mcp'
 OBSERVATION_VENUES = {'bydfi', 'gmtrade', 'bybitfi', 'gatefi', 'binance_alpha'}
@@ -439,18 +468,28 @@ def check_datasets():
     json_path = ROOT / 'datasets' / 'exchanges_47_research.json'
     nb_path = ROOT / 'datasets' / 'kaggle_verify.ipynb'
     card_path = ROOT / 'datasets' / 'DATASET_CARD.md'
+    r3_schema_path = ROOT / 'datasets' / 'research_03_schema.json'
+    r3_val_path = ROOT / 'datasets' / 'validate_research_03.py'
 
-    for path in (csv_path, json_path, nb_path, card_path):
+    for path in (csv_path, json_path, nb_path, card_path, r3_schema_path, r3_val_path):
         if not path.is_file():
             errors.append(f'datasets: missing required file {path.relative_to(ROOT)}')
             return
 
-    # Dual raw scan on CSV, JSON, notebook, and card for zero commercial/referral strings.
-    for path in (csv_path, json_path, nb_path, card_path):
+    # Dual raw scan on CSV, JSON, notebook, card, and Research #03 schema for zero commercial/referral strings.
+    for path in (csv_path, json_path, nb_path, card_path, r3_schema_path):
         raw_text = path.read_text(encoding='utf-8')
         for lineno, line in enumerate(raw_text.splitlines(), 1):
             if DATASET_FORBIDDEN.search(line):
                 errors.append(f'{path.relative_to(ROOT)}:{lineno}: prohibited commercial/branding token in dataset artifact')
+
+    # Validate Research #03 JSON Schema & reproducibility validator self-test.
+    r3_schema = json.loads(r3_schema_path.read_text(encoding='utf-8'))
+    if r3_schema.get('properties', {}).get('window_mode', {}).get('const') != 'full_month':
+        errors.append('datasets/research_03_schema.json: window_mode const must be full_month')
+    r3_res = subprocess.run([sys.executable, str(r3_val_path), '--self-test'], text=True, capture_output=True)
+    if r3_res.returncode:
+        errors.append(f'datasets/validate_research_03.py --self-test failed\n{r3_res.stderr}')
 
     with csv_path.open('r', encoding='utf-8', newline='') as fh:
         reader = csv.DictReader(fh)
@@ -602,6 +641,59 @@ def check_client_configs():
             errors.append(f'examples/clients/{filename}: expected free MCP URL {FREE_URL}')
 
 
+def check_agent_manifests():
+    llms_txt = ROOT / 'llms.txt'
+    llms_api = ROOT / 'llms-api.txt'
+    skill_md = ROOT / 'SKILL.md'
+    readme_en = ROOT / 'README.md'
+    readme_quick = ROOT / 'README.en.md'
+    readme_zh = ROOT / 'README.zh-CN.md'
+
+    for path in (llms_txt, llms_api, skill_md, readme_en, readme_quick, readme_zh):
+        if not path.is_file():
+            errors.append(f'missing required manifest/doc: {path.name}')
+            continue
+        text = path.read_text(encoding='utf-8')
+        if FREE_URL not in text or PAID_URL not in text or '/v1/live.md' not in text:
+            errors.append(f'{path.name}: must reference free/paid MCP URLs and /v1/live.md')
+        for tool_name in FREE_TOOL_NAMES:
+            if tool_name not in text:
+                errors.append(f'{path.name}: missing canonical free MCP tool {tool_name!r}')
+        for required_token in ('47', '45', '31', '42'):
+            if not re.search(rf'(?<!\d){required_token}(?!\d)', text):
+                errors.append(f'{path.name}: missing canonical SSOT count {required_token}')
+        if not re.search(r'(?:Starter[:：\s]*7|付费\s*7\s*工具)', text, re.I) or not re.search(
+            r'(?:Pro[:：\s]*8|付费\s*8\s*工具)', text, re.I
+        ):
+            errors.append(f'{path.name}: must accurately state Starter 7 / Pro 8 paid MCP tool counts')
+        if not re.search(r'(?:0\s+origin\s+fetch|0\s*回源)', text, re.I):
+            errors.append(f'{path.name}: must declare zero-origin-fetch guarantee for /v1/live.md')
+        if SSOT_NUMBER_DRIFT.search(text):
+            errors.append(f'{path.name}: detected drifted exchange/tool/origin-fetch count')
+
+    if llms_txt.is_file():
+        t = llms_txt.read_text(encoding='utf-8')
+        for token in ('llms-api.txt', 'skill.md', 'sort_mode', '2h'):
+            if token not in t:
+                errors.append(f'llms.txt: missing required V3 token {token!r}')
+    if readme_quick.is_file():
+        t = readme_quick.read_text(encoding='utf-8')
+        if '9 Free Calculators' in t or '2h' not in t:
+            errors.append('README.en.md: must reference 11 local tools (not 9 Free Calculators) and 2h interval')
+    if llms_api.is_file():
+        t = llms_api.read_text(encoding='utf-8')
+        for phrase in ('47 exchanges (45 perpetual, 31 spot)', '42 eligible, 5 observation-only', 'no API key, 5 tools', 'Starter 7 tools / Pro 8 tools', 'strictly 0 origin fetches'):
+            if phrase not in t:
+                errors.append(f'llms-api.txt: missing canonical SSOT phrase {phrase!r}')
+    if skill_md.is_file():
+        t = skill_md.read_text(encoding='utf-8')
+        if not t.startswith('---\nname: 51taoli-arbitrage-mcp'):
+            errors.append('SKILL.md: missing expected YAML frontmatter header')
+        for phrase in ('47 exchanges (45 perpetual / 31 spot; 42 self-hosted Trader import eligible, 5 observation-only)', 'Free, 5 tools', 'Available Free Tools (5)', 'Starter 7 / Pro 8 tools', '0 origin fetches'):
+            if phrase not in t:
+                errors.append(f'SKILL.md: missing canonical SSOT phrase {phrase!r}')
+
+
 def check_mcp_bridge():
     bridge_dir = ROOT / 'packages' / 'mcp-bridge'
     pkg_path = bridge_dir / 'package.json'
@@ -644,6 +736,8 @@ for page in ROOT.rglob('*'):
     for number, line in enumerate(page.read_text(encoding='utf-8').splitlines(), 1):
         if DRIFT.search(line):
             errors.append(f'{relative}:{number}: outdated coverage or prohibited branding')
+        if PROMO_URL_QUERY.search(line) or PROMO_EXTERNAL_URL_PATH.search(unquote(unquote(line))):
+            errors.append(f'{relative}:{number}: prohibited commercial query or promo path in URL')
         for path in re.findall(r'https://51taoli\.com(/[\w/-]+)', line):
             if not path.endswith('/'):
                 errors.append(f'{relative}:{number}: missing trailing slash: {path}')
@@ -677,6 +771,11 @@ try:
     check_mcp_bridge()
 except (OSError, ValueError, KeyError) as exc:
     errors.append(f'packages/mcp-bridge: {exc}')
+
+try:
+    check_agent_manifests()
+except OSError as exc:
+    errors.append(f'agent manifests: {exc}')
 
 links = 0
 images = set()

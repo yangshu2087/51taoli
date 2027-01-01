@@ -23,14 +23,15 @@
 
 **付费开发者端** `https://api.51taoli.com/developer/mcp`，使用 Bearer API Key。Starter 7 工具 / Pro 8 工具。两端工具集不相加，参数以各端 `tools/list` 为准。
 
-| 客户端 | 免费配置 |
+| 客户端 | 免费三步速配 |
 | --- | --- |
-| Claude Code | `claude mcp add --transport http taoli https://mcp.51taoli.com/mcp` |
-| Claude Desktop | Settings → Connectors → Add custom connector，填入免费 URL，无需鉴权。仅支持本地 stdio 时改用下方桥接。 |
-| Cursor | 在 `.cursor/mcp.json` 配置 `{"mcpServers":{"taoli":{"url":"https://mcp.51taoli.com/mcp"}}}` |
-| Codex CLI | `codex mcp add taoli --url https://mcp.51taoli.com/mcp` |
-| ChatGPT | 若工作区允许，在 Settings → Apps → Advanced settings 启用 Developer mode，创建自定义应用，填写免费 MCP URL，选择 No authentication。 |
-| 通用 MCP | 选择 Streamable HTTP，填免费 URL，不加鉴权头；初始化后调用 `tools/list`。 |
+| **Cherry Studio** | 设置 → MCP 服务器 → 新增 → 类型选 **Streamable HTTP**，填 `https://mcp.51taoli.com/mcp`，无需鉴权头 → 保存启用后用上方提示词测试。 |
+| **Cursor** | 在 `.cursor/mcp.json` 写入 `{"mcpServers":{"taoli":{"url":"https://mcp.51taoli.com/mcp"}}}` → 刷新 MCP 工具 → 先调 `get_data_status` 验活。 |
+| **Claude Desktop** | Settings → Connectors → Add custom connector，填入 `https://mcp.51taoli.com/mcp` 且无需鉴权（仅支持本地 stdio 时改用下方桥接，二选一）。 |
+| **Claude Code** | 执行 `claude mcp add --transport http taoli https://mcp.51taoli.com/mcp` → 用 `/mcp` 确认已连接 → 发送上方提示词。 |
+| **Codex CLI** | `codex mcp add taoli --url https://mcp.51taoli.com/mcp` |
+| **ChatGPT** | 若工作区允许，在 Settings → Apps → Advanced settings 启用 Developer mode，创建自定义应用，填写 `https://mcp.51taoli.com/mcp`，选择 No authentication。 |
+| **通用 MCP / Dify / Coze** | 选择 Streamable HTTP（需平台支持），填 `https://mcp.51taoli.com/mcp` 不加鉴权头；初始化后调用 `tools/list`。 |
 
 **Claude Desktop 本地桥接备选**：安装 Node.js 和 `npx`，将以下条目合并到 `claude_desktop_config.json` 后重启（也可使用本仓零依赖官方桥接包 [`packages/mcp-bridge/`](packages/mcp-bridge/README.md)，通过 `npx -y @51taoli/mcp-bridge` 或 `node packages/mcp-bridge/bin/taoli-mcp-bridge.mjs` 运行）。与 Connectors 二选一。
 
@@ -65,6 +66,11 @@ curl -sS "https://mcp.51taoli.com/v1/signals?limit=5"
 
 # 4. 查询 47 家交易所目录（T1–T5 分类、合约/现货支持、42 所可带入、5 所仅观察）
 curl -sS "https://api.51taoli.com/v2/public/exchanges"
+
+# 5. 只读缓存 Markdown 快照（严格 0 回源）、机器契约与 Agent Skill 规范
+curl -sS "https://mcp.51taoli.com/v1/live.md"
+curl -sS "https://mcp.51taoli.com/llms-api.txt"
+curl -sS "https://mcp.51taoli.com/skill.md"
 ```
 
 如果你已拥有 Starter / Pro 密钥，可查询全市场精确路线（支持 `/developer/v1/routes` 与游标分页 `/developer/v2/routes`，资产参数名为 `asset`，不是 `symbol`）：
@@ -117,6 +123,8 @@ curl -sS "https://api.51taoli.com/developer/v2/routes?asset=BTC&limit=5" \
 | 文件 | 用途 |
 | --- | --- |
 | [`llms.txt`](llms.txt) | 面向 AI Agent 的精简机器可读站点与接口引导 |
+| [`llms-api.txt`](llms-api.txt) | 与 `https://mcp.51taoli.com/llms-api.txt` 同源的精简 API / MCP 契约与可运行示例 |
+| [`SKILL.md`](SKILL.md) | 2026 标准 AI Agent Skill 规范（适配 Claude Code / Codex / OpenClaw / Cherry Studio / Cursor），同源 `https://mcp.51taoli.com/skill.md` |
 | [`openapi.yaml`](openapi.yaml) | 标准 OpenAPI 3.1 规范，完整覆盖免费边缘层、公开 47 所目录（`/v2/public/exchanges`）与付费专业层（含 `/developer/v2/routes`） |
 | [`server.json`](server.json) | 官方 MCP Registry 规范清单（2025-12-11） |
 | [`mcp/server-card.json`](mcp/server-card.json) | 区分免费与付费工具及参数的扩展介绍卡 |
@@ -130,6 +138,7 @@ curl -sS "https://api.51taoli.com/developer/v2/routes?asset=BTC&limit=5" \
 | [`examples/clients/README.md`](examples/clients/README.md) | 6 大 MCP 客户端独立配置文件（Claude Code / Claude Desktop / Cursor / Codex CLI / ChatGPT / 通用 MCP） |
 | [`tools/README.md`](tools/README.md) | 零依赖精确十进制套利复算工具库（[`tools/arbitrage_math.py`](tools/arbitrage_math.py) 与 [`tools/arbitrage_math.ts`](tools/arbitrage_math.ts) 含单测）：开清差、20 档盘口 VWAP 滑点、跨周期资金费回本与稳定币汇差拆分 |
 | [`datasets/DATASET_CARD.md`](datasets/DATASET_CARD.md) | 零商业推广链 47 所纯研究公开数据集（[`exchanges_47_research.csv`](datasets/exchanges_47_research.csv)、[`exchanges_47_research.json`](datasets/exchanges_47_research.json)）与 Kaggle 一键验真 Notebook（[`kaggle_verify.ipynb`](datasets/kaggle_verify.ipynb)） |
+| [`datasets/research_03_schema.json`](datasets/research_03_schema.json) | 研报 #03 历史资金费月报汇总规范（`full_month` 缺失率与变周期分群约束，零编造历史数字）及本地校验器 [`datasets/validate_research_03.py`](datasets/validate_research_03.py) |
 | [`recipes/funding-arbitrage.md`](recipes/funding-arbitrage.md) | 实战指南：原始周期资金费套利发现与 1/3/7 天官方结算核验 |
 | [`recipes/spread-alert.md`](recipes/spread-alert.md) | 实战指南：V2 强信号开差发现与一键回站预填建监控 |
 | [`recipes/risk.md`](recipes/risk.md) | 实战指南：AI 交易前风控清单（官方公告与充提状态核对） |
@@ -166,9 +175,22 @@ curl -sS "https://api.51taoli.com/developer/v2/routes?asset=BTC&limit=5" \
 
 ---
 
+## 同类套利 MCP 平台客观边界参考
+
+不同工具各有侧重，完整一手实测横评与 51taoli 自身局限见 [51taoli.com/compare/tools/](https://51taoli.com/compare/tools/)：
+
+| 平台 | 核心强项 | 与 51taoli 的覆盖及接入边界 |
+| --- | --- | --- |
+| **51taoli** | 免登录免费覆盖 47 所（45 合约/31 现货，含 CEX+DEX+美股 RWA）、免费 5 工具远程 MCP、0 回源 `/v1/live.md`、20 档真实滑点试算、3 路免费 RSS、42 所自托管交易端 | 免费扫描覆盖 Top 200（非全市场）；网页与 MCP 严格只读不代客下单；5 家交易所仅支持观察。 |
+| **Countroom** | 59 家 CEX/DEX/RWA、6 语种、L2 $1k/$10k/$50k 深度、`llms-api.txt` 与 12 工具 OAuth MCP | 远程 MCP 需订阅 $100/月 API 套餐，未登录首页遮蔽部分币名，且纯只读无自托管交易端。 |
+| **MarsEdge** | 8 家 CEX + 7 家 DEX（含美股代币永续）、免费 4 工具远程 MCP、`live.md`、`SKILL.md` 与 VPS 自托管 Bot | 覆盖面较窄（8 CEX + 7 DEX）且偏 L1 一档报价，缺少 20 档深度滑点拦截、四道门充提风控与免费 RSS 订阅源。 |
+| **ProFunding** | 29–35 家链上 Perp DEX、44 工具 PyPI MCP、扣费滑点样例与自动下单 | 仅覆盖链上 Perp DEX（不含 CEX 与美股 RWA）且纯英文；51taoli 提供中英双语全市场只读研究与风控隔离。 |
+
+---
+
 ## 官方入口
 
-51taoli / 51套利研究组 · [X](https://x.com/51taoli) · [YouTube](https://www.youtube.com/@51taoli) · [9 款免费计算器](https://51taoli.com/tools/) · [竞品工具对比](https://51taoli.com/compare/tools/) · [热门币种](https://51taoli.com/coins/) · [English Coins](https://51taoli.com/en/coins/) · [交易所对比](https://51taoli.com/compare/) · [English Compare](https://51taoli.com/en/compare/) · [官网手册](https://51taoli.com/guides/) · [资金费](https://51taoli.com/funding/) · [英文开放平台](https://51taoli.com/en/mcp-api/)
+51taoli / 51套利研究组 · [X](https://x.com/51taoli) · [YouTube](https://www.youtube.com/@51taoli) · [Telegram 官方社群](https://t.me/taoli51) · [Telegram 官方公告](https://t.me/news_51taoli) · [官方 AI 事实页](https://51taoli.com/ai-info/) · [免费计算器](https://51taoli.com/tools/) · [竞品工具对比](https://51taoli.com/compare/tools/) · [热门币种](https://51taoli.com/coins/) · [English Coins](https://51taoli.com/en/coins/) · [交易所对比](https://51taoli.com/compare/) · [English Compare](https://51taoli.com/en/compare/) · [官网手册](https://51taoli.com/guides/) · [资金费](https://51taoli.com/funding/) · [英文开放平台](https://51taoli.com/en/mcp-api/)
 
 [Formulas](docs/en/FORMULAS.md) · [47 exchanges](docs/en/EXCHANGES-47.md) · [FAQ](docs/en/FAQ.md)
 
