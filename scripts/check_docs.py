@@ -50,11 +50,13 @@ PROMO_URL_PATH = re.compile(
     re.I,
 )
 PROMO_URL_QUERY = re.compile(
-    r'https?://[^\s)\'"<>]*[?&](?:r[e]f|referr[a]l|inv[i]te|inv[i]te_code|aff|affil[i]ate|vipC[o]de|channelC[o]de)=',
+    r'(?:https?:)?//[a-z0-9-]+(?:\.[a-z0-9-]+)+[^\s)\'"<>]*[?&](?:r[e]f|referr[a]l|inv[i]te|inv[i]te_code|aff|affil[i]ate|vipC[o]de|channelC[o]de)=',
     re.I,
 )
 PROMO_EXTERNAL_URL_PATH = re.compile(
-    r'https?://(?!(?:github\.com|51taoli\.com|api\.51taoli\.com|mcp\.51taoli\.com)\b)[^\s)\'"<>]+/(?:inv[i]te|j[o]in|r[e]f|reg[i]ster|sh[a]re|r/af|partn[e]r|g[o])(?:/|$|\?)',
+    r'(?:https?:)?//(?!(?:github\.com|51taoli\.com|api\.51taoli\.com|mcp\.51taoli\.com|t\.me)\b)'
+    r'(?:partn[e]r\.[a-z0-9-]+(?:\.[a-z0-9-]+)+'
+    r'|[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d+)?(?:/[^\s)\'"<>]*)?/(?:inv[i]te|j[o]in|r[e]f|reg[i]ster|sh[a]re|r/af|partn[e]r|g[o]|b)(?:/|$|\?))',
     re.I,
 )
 FREE_TOOL_NAMES = (

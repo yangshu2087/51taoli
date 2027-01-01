@@ -38,10 +38,10 @@ FORBIDDEN_TEXT = re.compile(
     r'\u674e\u5c0f\u5e74|xiao[y]i|小[亿]|referr[a]l[_-]?(?:code|url)?|go[_-]redir[e]ct[_-]?path|reb[a]te|返[佣]',
     re.I,
 )
-MONTH_RE = re.compile(r'^([0-9]{4})-(0[1-9]|1[0-2])$')
-METHODOLOGY_RE = re.compile(r'^v[0-9]+\.[0-9]+$')
-VENUE_RE = re.compile(r'^[a-z0-9_-]{1,32}$')
-SYMBOL_RE = re.compile(r'^[A-Z0-9][A-Z0-9._-]{0,63}$')
+MONTH_RE = re.compile(r'\A([0-9]{4})-(0[1-9]|1[0-2])\Z')
+METHODOLOGY_RE = re.compile(r'\Av[0-9]+\.[0-9]+\Z')
+VENUE_RE = re.compile(r'\A[a-z0-9_-]{1,32}\Z')
+SYMBOL_RE = re.compile(r'\A[A-Z0-9][A-Z0-9._-]{0,63}\Z')
 VALID_ROUTE_TYPES = {'FF', 'SF', 'FS', 'TF', 'FT'}
 VALID_PUBLICATION_STATUSES = {
     'schema_ready_awaiting_authorized_export',
@@ -123,7 +123,7 @@ def _check_exact_keys(obj: dict[str, Any], required: set[str], label: str, error
 
 def expected_utc_month_bounds(month_utc: str) -> tuple[str, str]:
     """Return exact [start, end) ISO-8601 UTC calendar month boundaries."""
-    match = MONTH_RE.match(month_utc)
+    match = MONTH_RE.fullmatch(month_utc)
     if not match:
         raise ValueError(f'Invalid month_utc: {month_utc!r}')
     year, month = int(match.group(1)), int(match.group(2))
@@ -132,7 +132,7 @@ def expected_utc_month_bounds(month_utc: str) -> tuple[str, str]:
 
 
 def total_hours_in_month(month_utc: str) -> int:
-    match = MONTH_RE.match(month_utc)
+    match = MONTH_RE.fullmatch(month_utc)
     if not match:
         raise ValueError(f'Invalid month_utc: {month_utc!r}')
     year, month = int(match.group(1)), int(match.group(2))
@@ -186,11 +186,11 @@ def validate_summary(payload: Any) -> list[str]:
     if payload.get('missing_value_policy') != 'null_is_never_zero; sparse_months_disclose_full_month_missing_rate':
         errors.append('missing_value_policy mismatch')
     meth = payload.get('methodology_version')
-    if not isinstance(meth, str) or not METHODOLOGY_RE.match(meth):
+    if not isinstance(meth, str) or not METHODOLOGY_RE.fullmatch(meth):
         errors.append('methodology_version must match ^v[0-9]+\\.[0-9]+$')
 
     month_utc = payload.get('month_utc')
-    if not isinstance(month_utc, str) or not MONTH_RE.match(month_utc):
+    if not isinstance(month_utc, str) or not MONTH_RE.fullmatch(month_utc):
         errors.append('month_utc must match YYYY-MM')
         return errors
 
@@ -240,10 +240,10 @@ def validate_summary(payload: Any) -> list[str]:
         _check_exact_keys(row, SINGLE_LEG_KEYS, label, errors)
 
         vid = row.get('exchange_id')
-        if not isinstance(vid, str) or not VENUE_RE.match(vid):
+        if not isinstance(vid, str) or not VENUE_RE.fullmatch(vid):
             errors.append(f'{label}: invalid exchange_id {vid!r}')
         sym = row.get('symbol')
-        if not isinstance(sym, str) or not SYMBOL_RE.match(sym):
+        if not isinstance(sym, str) or not SYMBOL_RE.fullmatch(sym):
             errors.append(f'{label}: invalid symbol {sym!r}')
         if isinstance(vid, str) and isinstance(sym, str):
             pk = (vid, sym)
@@ -393,7 +393,7 @@ def validate_summary(payload: Any) -> list[str]:
             _check_exact_keys(row, PAIR_CARRY_KEYS, label, errors)
 
             sym = row.get('symbol')
-            if not isinstance(sym, str) or not SYMBOL_RE.match(sym):
+            if not isinstance(sym, str) or not SYMBOL_RE.fullmatch(sym):
                 errors.append(f'{label}: invalid symbol {sym!r}')
             rt = row.get('route_type')
             if rt not in VALID_ROUTE_TYPES:
@@ -401,7 +401,7 @@ def validate_summary(payload: Any) -> list[str]:
             long_v = row.get('long_exchange')
             short_v = row.get('short_exchange')
             for leg_key, lv in (('long_exchange', long_v), ('short_exchange', short_v)):
-                if not isinstance(lv, str) or not VENUE_RE.match(lv):
+                if not isinstance(lv, str) or not VENUE_RE.fullmatch(lv):
                     errors.append(f'{label}: invalid {leg_key} {lv!r}')
             if rt == 'FF' and isinstance(long_v, str) and long_v == short_v:
                 errors.append(f'{label}: FF route cannot use identical long_exchange and short_exchange ({long_v!r})')
@@ -442,13 +442,18 @@ def validate_summary(payload: Any) -> list[str]:
             if gross is not None and not _is_finite_number(gross):
                 errors.append(f'{label}: gross_cumulative_net_pct must be null or finite number')
 
-            if cohort == 'fixed_interval' and not (_is_nonneg_int(aligned_exp) and aligned_exp >= 1):
-                errors.append(f'{label}: fixed_interval pair requires integer aligned_windows_expected >= 1')
+            min_month_windows = month_hours // max(ALLOWED_INTERVAL_HOURS)
+            valid_fixed_windows = {month_hours // h for h in ALLOWED_INTERVAL_HOURS}
+
+            if cohort == 'fixed_interval' and (not _is_nonneg_int(aligned_exp) or aligned_exp not in valid_fixed_windows):
+                errors.append(
+                    f'{label}: fixed_interval pair aligned_windows_expected ({aligned_exp}) must be in {sorted(valid_fixed_windows)}'
+                )
 
             if aligned_exp is not None:
-                if not (_is_nonneg_int(aligned_exp) and 1 <= aligned_exp <= month_hours):
+                if not (_is_nonneg_int(aligned_exp) and min_month_windows <= aligned_exp <= month_hours):
                     errors.append(
-                        f'{label}: aligned_windows_expected ({aligned_exp}) must be integer in [1, {month_hours}]'
+                        f'{label}: aligned_windows_expected ({aligned_exp}) must be integer in [{min_month_windows}, {month_hours}]'
                     )
                 elif aligned > aligned_exp:
                     errors.append(
@@ -593,6 +598,10 @@ def run_self_test() -> None:
     add_neg('single_leg observed=0 with min_cov=0 passes=True', lambda o: (o.__setitem__('min_coverage_pct', 0.0), o['single_leg_summaries'][0].update({'observed_settlements': 0, 'missing_rate_pct': 100.0, 'passes_min_coverage': True, 'positive_rate_share_pct': None, 'direction_flips': None, 'cumulative_rate_pct': None})))
     add_neg('cohorts count mismatch', lambda o: o['cohorts']['fixed_interval'].__setitem__('series_total', 99))
     add_neg('pair missing aligned_windows_expected', lambda o: o['pair_carry_summaries'][0].pop('aligned_windows_expected'))
+    add_neg('pair sparse 1/1 fake 100% coverage', lambda o: o['pair_carry_summaries'][0].update({'aligned_windows_expected': 1, 'aligned_windows_observed': 1, 'missing_rate_pct': 0.0, 'passes_min_coverage': True, 'direction_flips': 0}))
+    add_neg('pair interval_changed below min_month_windows', lambda o: o['pair_carry_summaries'][0].update({'cohort': 'interval_changed', 'aligned_windows_expected': 1, 'aligned_windows_observed': 1, 'missing_rate_pct': 0.0, 'passes_min_coverage': True, 'direction_flips': 0}))
+    add_neg('pair trailing newline venue bypass', lambda o: o['pair_carry_summaries'][0].__setitem__('short_exchange', 'binance\n'))
+    add_neg('single_leg trailing newline symbol bypass', lambda o: o['single_leg_summaries'][0].__setitem__('symbol', 'BTC\n'))
     add_neg('pair observed > expected', lambda o: o['pair_carry_summaries'][0].update({'aligned_windows_observed': 94}))
     add_neg('pair same-exchange FF', lambda o: o['pair_carry_summaries'][0].__setitem__('short_exchange', 'binance'))
     add_neg('pair direction_flips > observed-1', lambda o: o['pair_carry_summaries'][0].__setitem__('direction_flips', 90))
