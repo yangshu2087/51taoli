@@ -29,7 +29,7 @@ Use this skill whenever the user asks about cross-exchange crypto or TradFi/RWA 
 ## Standard Agent Workflow (4-Gate Read-Only Verification)
 1. **Gate 1 — Freshness first:** Call `get_data_status` before citing numbers. Report UTC timestamps (`updated_at`), flag `degraded` snapshots explicitly, and withhold expired snapshots or HTTP 503 errors.
 2. **Gate 2 — Native intervals:** Preserve each venue's original funding cycle (`1h`, `2h`, `4h`, `8h`). Never compare raw funding percentages across mismatched intervals without normalizing to hourly carry.
-3. **Gate 3 — Fees & 20-level depth:** Use `calculate_funding_payback` with four-leg fees (VIP0 or custom). Remind the user that free payback estimates exclude orderbook slippage and link directly to the returned `51taoli.com` route detail URL for live 20-level slippage checks.
+3. **Gate 3 — Fees & 20-level depth:** Use `calculate_funding_payback` with four-leg fees (VIP0 or custom); it excludes orderbook slippage and returns canonical `51taoli.com/calculator/` and `51taoli.com/funding/` links. Use the per-route `links.details` URL returned by `scan_top_opportunities` or `scan_funding_arbitrage` for live 20-level slippage checks.
 4. **Gate 4 — Strict read-only & missing != zero:** Treat `null` or `N/A` as unavailable (never `0%` fee, `0%` funding, or zero risk). Never place orders, never collect exchange API secrets, and never claim an alert was created automatically (monitor links only pre-fill the confirmation form).
 
 ## Additional Machine Endpoints

@@ -6,6 +6,10 @@
 
 - Free Public MCP (no key, no sign-up, 5 tools, read-only prompts and resources, Top 200 & V2 summaries, no artificial delay): `https://mcp.51taoli.com/mcp`
 - Paid Professional MCP (Starter 7 tools / Pro 8 tools, `Authorization: Bearer <YOUR_KEY>`): `https://api.51taoli.com/developer/mcp`
+- Compact Machine API Contract: `https://mcp.51taoli.com/llms-api.txt` (repo copy: `llms-api.txt`)
+- Agent Skill Spec (Claude Code / Codex / OpenClaw / Cherry Studio / Cursor): `https://mcp.51taoli.com/skill.md` (repo copy: `SKILL.md`)
+- Cache-Only Live Markdown Snapshot (no key, strictly 0 origin fetches): `https://mcp.51taoli.com/v1/live.md`
+- Official AI Fact Sheet: https://51taoli.com/ai-info/
 - Official X: https://x.com/51taoli
 - Official YouTube: https://www.youtube.com/@51taoli
 - Official Telegram Community (@taoli51): https://t.me/taoli51
@@ -21,7 +25,7 @@
 ### Free MCP Tools (`https://mcp.51taoli.com/mcp`)
 - `get_data_status`: Check snapshot freshness and 47-venue health across all 4 public snapshots (`markets`, `opportunities`, `funding`, `signals`).
 - `scan_top_opportunities`: Scan Top 200 cross-exchange spread opportunities and optional V2 strong signals. Params: `symbol`, `venue`, `long_venue`, `short_venue`, `domain` (`all|crypto|tradfi`), `route_type`, `min_spread_pct`, `include_signals`, `limit` (1–50).
-- `scan_funding_arbitrage`: Scan extreme cross-exchange funding pairs or single-venue rates with native intervals preserved. Params: `symbol`, `venue`, `domain`, `view` (`pairs|single`), `min_net_rate_pct`, `limit` (1–50).
+- `scan_funding_arbitrage`: Scan extreme cross-exchange funding pairs or single-venue rates with native intervals (`1h`/`2h`/`4h`/`8h`) preserved. Params: `symbol`, `venue`, `domain`, `view` (`pairs|single`), `min_net_rate_pct`, `sort_mode` (`signed_desc|abs_desc`), `limit` (1–50).
 - `calculate_funding_payback`: Estimate hours to recover costs from hourly net funding. A nonpositive net rate cannot recover positive costs.
 - `list_exchanges`: Check market coverage and self-hosted import eligibility.
 - Free scans: `limit` 1–50, no `scope` input. Discover arguments via `tools/list`. Read-only `prompts/list` and `resources/list` are separate from the five tools.
@@ -38,7 +42,8 @@
 
 ## Free Public REST APIs (No Key, CORS, ETag)
 - `GET https://mcp.51taoli.com/v1/opportunities` — Top cross-exchange spreads (`symbol`, `venue`, `long_venue`, `short_venue`, `domain`, `route_type`, `min_spread_pct`, `sort`, `limit`).
-- `GET https://mcp.51taoli.com/v1/funding` — Native-interval funding arbitrage (`view=pairs|single`, `symbol`, `venue`, `domain`, `min_net_rate_pct`, `sort`, `limit`).
+- `GET https://mcp.51taoli.com/v1/funding` — Native-interval funding arbitrage (`view=pairs|single`, `symbol`, `venue`, `domain`, `min_net_rate_pct`, `sort_mode=signed_desc|abs_desc`, `sort`, `limit`).
+- `GET https://mcp.51taoli.com/v1/live.md` — Cache-only Markdown snapshot (Top 5 spreads + Top 5 funding pairs, strictly 0 origin fetches).
 - `GET https://mcp.51taoli.com/v1/signals` — V2 strong signals & compact risk highlights (`category=all|spread|funding|risk`, `symbol`, `venue`, `limit`).
 - `GET https://mcp.51taoli.com/v1/status` — Snapshot clocks and 47-venue health.
 - `GET https://api.51taoli.com/v2/public/exchanges` — Full 47-exchange directory (45 perp + 31 spot, T1–T5 tiers, 42 import-eligible, 5 observation-only, base taker fees).
@@ -77,13 +82,16 @@ Every Free Edge (`https://mcp.51taoli.com`) opportunity, funding, and signal res
 1. Always call `get_data_status` or check `generated_at_ms` / `expires_at_ms` before recommending action. If an endpoint returns HTTP 503, report data unavailable and do not invent numbers.
 2. Missing (`null` / `N/A`) is NOT zero — never interpret missing funding, fees, announcements, or transfer status as zero risk or zero cost.
 3. Lending collection is disabled in V2 Phase 1 (`lending.available: false`); never assume zero borrow cost or unlimited borrow availability.
-4. Preserve native funding settlement intervals (`1h` / `4h` / `8h`) rather than comparing raw percentages across different intervals.
+4. Preserve native funding settlement intervals (`1h` / `2h` / `4h` / `8h`) rather than comparing raw percentages across different intervals.
 5. Mark degraded data explicitly. Withhold expired snapshots. Empty results mean no matches; HTTP 429 means wait for `Retry-After`.
 6. Strictly read-only: never claim to execute trades or automatically create monitors.
 
 ## Canonical Docs & Specs in This Repository
 - English README: `https://github.com/yangshu2087/51taoli/blob/main/README.md`
 - Chinese README: `https://github.com/yangshu2087/51taoli/blob/main/README.zh-CN.md`
+- Machine API Contract & Agent Skill: `llms-api.txt`, `SKILL.md`
+- Research Datasets & Schemas: `datasets/exchanges_47_research.csv`, `datasets/exchanges_47_research.json`, `datasets/research_03_schema.json`
+- Zero-Dep MCP Bridge & Math Tools: `packages/mcp-bridge/`, `tools/arbitrage_math.py`, `tools/arbitrage_math.ts`
 - OpenAPI 3.1 Spec: `https://github.com/yangshu2087/51taoli/blob/main/openapi.yaml`
 - Registry manifest: `https://github.com/yangshu2087/51taoli/blob/main/server.json`
 - English research: `docs/en/FORMULAS.md`, `docs/en/EXCHANGES-47.md`, `docs/en/FAQ.md`

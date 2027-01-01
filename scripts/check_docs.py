@@ -53,6 +53,10 @@ PROMO_URL_QUERY = re.compile(
     r'https?://[^\s)\'"<>]*[?&](?:r[e]f|referr[a]l|inv[i]te|inv[i]te_code|aff|affil[i]ate|vipC[o]de|channelC[o]de)=',
     re.I,
 )
+PROMO_EXTERNAL_URL_PATH = re.compile(
+    r'https?://(?!(?:github\.com|51taoli\.com|api\.51taoli\.com|mcp\.51taoli\.com)\b)[^\s)\'"<>]+/(?:inv[i]te|j[o]in|r[e]f|reg[i]ster|sh[a]re|r/af|partn[e]r|g[o])(?:/|$|\?)',
+    re.I,
+)
 FREE_TOOL_NAMES = (
     'get_data_status',
     'scan_top_opportunities',
@@ -636,12 +640,14 @@ def check_client_configs():
 
 
 def check_agent_manifests():
+    llms_txt = ROOT / 'llms.txt'
     llms_api = ROOT / 'llms-api.txt'
     skill_md = ROOT / 'SKILL.md'
     readme_en = ROOT / 'README.md'
+    readme_quick = ROOT / 'README.en.md'
     readme_zh = ROOT / 'README.zh-CN.md'
 
-    for path in (llms_api, skill_md, readme_en, readme_zh):
+    for path in (llms_txt, llms_api, skill_md, readme_en, readme_quick, readme_zh):
         if not path.is_file():
             errors.append(f'missing required manifest/doc: {path.name}')
             continue
@@ -663,6 +669,15 @@ def check_agent_manifests():
         if SSOT_NUMBER_DRIFT.search(text):
             errors.append(f'{path.name}: detected drifted exchange/tool/origin-fetch count')
 
+    if llms_txt.is_file():
+        t = llms_txt.read_text(encoding='utf-8')
+        for token in ('llms-api.txt', 'skill.md', 'sort_mode', '2h'):
+            if token not in t:
+                errors.append(f'llms.txt: missing required V3 token {token!r}')
+    if readme_quick.is_file():
+        t = readme_quick.read_text(encoding='utf-8')
+        if '9 Free Calculators' in t or '2h' not in t:
+            errors.append('README.en.md: must reference 11 local tools (not 9 Free Calculators) and 2h interval')
     if llms_api.is_file():
         t = llms_api.read_text(encoding='utf-8')
         for phrase in ('47 exchanges (45 perpetual, 31 spot)', '42 eligible, 5 observation-only', 'no API key, 5 tools', 'Starter 7 tools / Pro 8 tools', 'strictly 0 origin fetches'):
@@ -719,8 +734,8 @@ for page in ROOT.rglob('*'):
     for number, line in enumerate(page.read_text(encoding='utf-8').splitlines(), 1):
         if DRIFT.search(line):
             errors.append(f'{relative}:{number}: outdated coverage or prohibited branding')
-        if PROMO_URL_QUERY.search(line):
-            errors.append(f'{relative}:{number}: prohibited commercial query parameter in URL')
+        if PROMO_URL_QUERY.search(line) or PROMO_EXTERNAL_URL_PATH.search(unquote(unquote(line))):
+            errors.append(f'{relative}:{number}: prohibited commercial query or promo path in URL')
         for path in re.findall(r'https://51taoli\.com(/[\w/-]+)', line):
             if not path.endswith('/'):
                 errors.append(f'{relative}:{number}: missing trailing slash: {path}')
