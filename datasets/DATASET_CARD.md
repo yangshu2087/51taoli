@@ -1,4 +1,8 @@
-# Dataset Card: 51taoli 47-Exchange Capabilities & VIP0 Base Fee Research Table
+# Crypto Exchange Fees & Market Coverage | 51taoli
+
+**Snapshot 2026-12-30 · release 2026-12-30.1 · schema 1.0.0.** A historical reference table, not a live feed. Based on the venue registry and public base-tier fee estimates checked on Dec 24 and 27, 2026. The date on each record is the fee review date, not proof that every field was available. The 47 venues represent 45 families, not 47 independent exchanges.
+
+**Result to reproduce:** 41 of 45 derivatives venues have a VIP0 taker estimate. Their unweighted median is 0.05% (5 basis points per fill). At that rate on both venues, four equal 10,000 USDT fills cost 20 USDT, before slippage, financing or funding. That's 0.20% of one leg or 0.10% of the two opening legs combined. Fee fields are percentages: divide by 100 before multiplying by notional.
 
 **Publisher:** 51taoli / 51套利研究组 · [Live 47-Exchange Directory](https://51taoli.com/exchanges/) · [Public JSON API](https://api.51taoli.com/v2/public/exchanges) · [Formulas](../docs/en/FORMULAS.md) · [Data Notice](../DATA-NOTICE.md)
 
@@ -31,8 +35,8 @@ This open research repository is **physically separated** from any commercial on
 | **Self-Hosted Terminal Route Import Eligible** | **42** | One-click route import into `51taoli-trader` (import never places orders) |
 | **Observation-Only Venues** | **5** | `bydfi`, `gmtrade`, `binance_alpha`, `bybitfi`, `gatefi` |
 | **Orderbook Depth Tiers** | **A: 14 · B: 26 · C: 7** | A = direct L2 WS; B = secondary/REST; C = quote/pool-only |
-| **VIP0 Perp Taker Fee Populated** | **41 / 47** | 6 venues `null`/empty (`variational`, `gmtrade`, `bybitfi`, `gatefi`, `binance_alpha`, `okx_dex`) |
-| **VIP0 Spot Taker Fee Populated** | **31 / 47** | Matches all 31 spot-supported venues |
+| **VIP0 Perp Taker Fee Populated** | **41 / 45 eligible** | Missing: `variational`, `gmtrade`, `bybitfi`, `gatefi`. Not applicable: `binance_alpha`, `okx_dex` |
+| **VIP0 Spot Taker Fee Populated** | **31 / 31 eligible** | Matches all 31 spot-supported venues |
 | **VIP0 Maker Fees Populated** | **0 / 47** | Intentionally empty/`null` — never fabricated |
 
 ---
@@ -74,11 +78,14 @@ This open research repository is **physically separated** from any commercial on
 
 ## Reproducibility & Kaggle Usage
 
-1. Upload `datasets/exchanges_47_research.csv`, `datasets/exchanges_47_research.json`, and `datasets/DATASET_CARD.md` as a public Kaggle Dataset.
-2. Attach `datasets/kaggle_verify.ipynb` as a linked public Kaggle Notebook and click **Save & Run All**.
-3. The notebook automatically detects `/kaggle/input/**/exchanges_47_research.csv` (and falls back to local repo paths when executed offline), runs all integrity assertions, and renders fee-distribution and tier-coverage visuals.
+1. Use the CSV and JSON from the same directory. Verify both against [SHA256SUMS](SHA256SUMS) with `shasum -a 256 -c SHA256SUMS` from that directory.
+2. Run [the notebook](kaggle_verify.ipynb) with Python 3, pandas and matplotlib locally or attach the dataset on Kaggle and use **Save & Run All** on CPU with networking off. It requires the exact pair of input files, checks every field and rejects mismatched copies.
+3. Expect 21 distinct two-venue pairs among seven T1 venues. The symmetric matrix is a cost comparison at equal notionals, not evidence of a listed pair, liquidity or profit. Market coverage overlaps; orderbook tiers describe how data is collected, not measured slippage.
 
 ## Citation & Licensing
 
-- **Code & Notebook (`kaggle_verify.ipynb`):** [MIT License](../LICENSE).
-- **Research Dataset & Market Metadata:** See [DATA-NOTICE.md](../DATA-NOTICE.md) and [CITATION.cff](../CITATION.cff). Always cite the publisher (`51taoli / 51套利研究组`), snapshot date (`2026-12-30`), and missing-value rules when reproducing results.
+51taoli Research (51套利研究组). *Crypto Exchange Fees & Market Coverage*, 2026-12-30.1. [Versioned source files](https://github.com/yangshu2087/51taoli/tree/43a51ba7a87fcd9d6812556f3387d766d19566d0/datasets). Include the field, denominator and exclusions in any result.
+
+- **Notebook code:** [MIT](../LICENSE).
+- **This specific data snapshot:** [research terms](LICENSE-DATA.md); non-commercial research with attribution, no commercial redistribution. Other data: [general notice](../DATA-NOTICE.md).
+- **Release log:** 2026-12-30.1 packages the unchanged Dec 30 observations with file checksums, clearer denominators and a paired-cost example. No fee was refreshed.
